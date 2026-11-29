@@ -79,18 +79,58 @@ port-plugins upload \
   --file dist/index.html \
   --identifier self-learning \
   --title "Self Learning" \
+  --params "$(cat upload-params.json)" \
+  --description "Review the lessons Port learns from finished work, see active lessons, and create each source's pipeline" \
   --upsert
 ```
 
 Keep the identifier `self-learning`: the guide's collision check and removal look for the plugin by that name. See [@port-labs/port-plugins-cli](https://www.npmjs.com/package/@port-labs/port-plugins-cli) for CLI install and credential setup (tokens vs client credentials, region).
 
-`dist/index.html` is prebuilt and committed. It is built from the Self Learning guide package (`node plugin/build.mjs`, no npm dependencies), so `npm run build` here only prints that note.
+`dist/index.html` is prebuilt and committed (see [Maintainers: rebuilding the page](#maintainers-rebuilding-the-page)), so `npm run build` here only prints a note.
 
 ### Add in Port
 
 1. In the catalog sidebar, open the **AI** folder the guide created and add a **Dashboard** page with identifier `self_learning_admin` and title **Self Learning**.
 2. On that page: **Add widget** → **Custom widget** → **Self Learning**.
 3. There are no parameters to set. Save.
+
+## Local development
+
+There is no dev server: this folder holds the built page only. To look at the layout, open `dist/index.html` in a browser. Outside Port the page shows a **Preview** chip and "Could not check whether Self Learning is set up", because it has no Port session to read the catalog with.
+
+To test it for real, upload it to a test organization where the guide has been applied (see [Upload](#upload)), open the `self_learning_admin` page, and check the Review, Active and Policy tabs with an Admin and with a member of an owner team.
+
+## Project structure
+
+```
+self-learning/
+  assets/
+    preview.png            # Preview image above
+    review-queue.png       # Screenshots
+    review-lesson.png
+    policy.png
+    lessons-tab.png
+  dist/
+    index.html             # The built page (committed, uploaded as is)
+  upload-params.json       # {} (no parameters)
+  package.json             # Version; build only prints a note
+  README.md
+```
+
+There is no `src/` and no `@port-labs/plugins-sdk`: the page is a single vanilla JavaScript file built with the Self Learning guide, and talks to Port through the same plugin messages the SDK uses (token, plugin data, theme CSS, origin check).
+
+## Maintainers: rebuilding the page
+
+The page's source lives with the Self Learning guide, not in this repo, because the page and the guide must stay in step: the page ships the guide's pipeline template and checks the guide's install record version (currently **3**).
+
+When the guide changes in a way the page depends on (the pipeline template, a blueprint the page reads, or the install record version):
+
+1. Rebuild the page from the guide package with `node plugin/build.mjs` (no npm dependencies). It writes `dist/index.html`.
+2. Copy it to `self-learning/dist/index.html` here.
+3. Bump `version` in `package.json`, the version badge above, and the Plugins table in the root `README.md`.
+4. Upload it to a test organization and check it there before opening the pull request.
+
+If the guide changes without touching any of these, the page does not need rebuilding. An org set up with another guide version sees a banner asking to re-apply the guide; the page keeps working.
 
 ## Who can do what
 
