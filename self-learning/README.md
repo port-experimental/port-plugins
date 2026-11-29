@@ -1,10 +1,41 @@
 # Self Learning
 
 The admin page of **Self Learning** for [Port](https://app.port.io). Self Learning turns finished work in your catalog (incidents, bugs, post-mortems and other sources you choose) into short, evidence-backed **lessons** attached to your catalog entities, and serves the approved ones to your AI agents. This page is where people review those lessons, browse the active ones, and where an admin creates the pipeline of each source. It runs on a dashboard page and reads everything it needs from the catalog Self Learning creates; it has no parameters.
+Look at the following [guide](https://docs.port.io/guides/all/set-up-self-learning-agents) for more context.
+
+![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
+![Parameters](https://img.shields.io/badge/parameters-none-blue)
 
 ## Preview image
 
 <img width="597" height="745" alt="Self Learning admin page" src="https://github.com/port-experimental/port-plugins/blob/main/self-learning/assets/preview.png" />
+
+## Screenshots
+
+### Review queue
+
+Lessons waiting for a decision, grouped by the entity they attach to, with what needs attention first.
+
+<img width="700" alt="Review tab: counters for lessons to review, needing attention, revisions and entities, then the lessons grouped by entity with their checks" src="https://github.com/port-experimental/port-plugins/blob/main/self-learning/assets/review-queue.png" />
+
+### Review a lesson
+
+The proposed lesson next to its evidence and the result of each automatic check. Approve and publish, edit then approve, or reject with a reason.
+
+<img width="700" alt="Review of one proposed lesson: editable title, applies-when and lesson text, the automatic checks with a failed evidence check, the evidence work item, and Approve and publish or Reject" src="https://github.com/port-experimental/port-plugins/blob/main/self-learning/assets/review-lesson.png" />
+
+### Policy
+
+The sources Port learns from. Add one with **+ Add new learning**, create a source's pipeline, pause or resume it, and run it on past items.
+
+<img width="700" alt="Policy tab: three sources (Work item, Pull Request, PagerDuty Incident) with what lessons attach to, status, last run, past items, and Pause or Create pipeline on each row" src="https://github.com/port-experimental/port-plugins/blob/main/self-learning/assets/policy.png" />
+
+### Lessons on an entity
+
+The guide adds a **Lessons** tab to the blueprint lessons attach to, so people see the active lessons where they work. This tab is a regular table, not part of this plugin.
+
+<img width="700" alt="Lessons tab on the payments-worker service listing its active lesson" src="https://github.com/port-experimental/port-plugins/blob/main/self-learning/assets/lessons-tab.png" />
 
 ## Features
 
