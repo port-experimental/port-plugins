@@ -155,7 +155,9 @@ The **Tech Doc sources** widget parameter (`techDocSources`) controls which ones
 | `git` | Only docs with `source = git` |
 | `git, confluence` | Docs from Git **or** Confluence |
 
-The value is a comma-separated list (a JSON array such as `["git","confluence"]` also works). Matching is **exact and case-sensitive**, so use the same values your mappings write. The filter applies on dashboards, on entity pages, and when resolving internal markdown links.
+The value is a comma-separated list (a JSON array such as `["git","confluence"]` also works). Matching is **exact and case-sensitive**, so use the same values your mappings write. If any entry is `all` or `*`, the whole filter is ignored and every source is shown (e.g. `git, all` shows all docs). The filter applies on dashboards, on entity pages, and when resolving internal markdown links.
+
+> **Before setting a filter:** make sure your `techDoc` blueprint has the `source` property (see [`techDoc.json`](./blueprints/techDoc.json)) and that every integration writing tech docs sets it, then resync. If the property is missing, filtered searches return no docs.
 
 > **Existing entities:** docs ingested before `source` was added have no value and are excluded whenever a filter is set. Resync the integration after adding `source` to its mapping.
 

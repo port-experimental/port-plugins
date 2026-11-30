@@ -12,6 +12,7 @@
   "techDocSources": {
     "type": "string",
     "isRequired": false,
-    "label": "Tech Doc sources (e.g. git,confluence; empty = all)"
+    "label": "Tech Doc sources",
+    "description": "Comma-separated source values to show, e.g. git,confluence. Empty = all sources."
   }
 }
