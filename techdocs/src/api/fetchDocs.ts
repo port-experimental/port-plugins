@@ -145,7 +145,8 @@ export async function fetchTechDocSources(
       method: "POST",
       body: JSON.stringify({
         query: { combinator: "and", rules: [] },
-        include: ["$identifier", `properties.${SOURCE_PROPERTY}`],
+        // Port expects plain property identifiers here (`source`), not `properties.source`
+        include: ["$identifier", SOURCE_PROPERTY],
         limit: TECH_DOCS_SCAN_LIMIT,
         ...(from ? { from } : {}),
       }),

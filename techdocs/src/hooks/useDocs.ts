@@ -119,7 +119,10 @@ export function useDocs(config: PluginConfig) {
         isFetchingMoreDocs: activeQuery.isFetchingNextPage,
         isSwitchingSource: activeQuery.isPlaceholderData,
         sourceOptions,
-        /** False until the full list of sources has been requested. */
-        sourceOptionsReady: !sourcesQuery.isPending,
+        /**
+         * True only once the full source list loaded. Stays false if that request
+         * fails, so a saved source isn't reset to All based on partial options.
+         */
+        sourceOptionsReady: sourcesQuery.isSuccess,
     };
 }
