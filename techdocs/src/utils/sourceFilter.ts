@@ -1,43 +1,16 @@
 /**
  * Filtering tech docs by the `source` property on the tech doc blueprint
- * (e.g. `git`, `confluence`, `notion`). An empty selection means "all sources".
+ * (e.g. `github`, `confluence`, `notion`). An empty selection means "all sources".
  */
 
 export const SOURCE_PROPERTY = "source";
 
-/**
- * Normalize the `techDocSources` widget param into a de-duplicated list of
- * source values (matched exactly, so keep the casing used at ingestion). Accepts a comma/newline-separated string
- * (`"git, confluence"`) or an array of strings (`["git", "confluence"]`).
- * Returns `[]` (no filtering) for empty values or `all` / `*`.
- */
-export function parseSourceFilter(value: unknown): string[] {
-  let raw: unknown[] = [];
-  if (Array.isArray(value)) {
-    raw = value;
-  } else if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (trimmed.startsWith("[")) {
-      try {
-        const parsed: unknown = JSON.parse(trimmed);
-        if (Array.isArray(parsed)) raw = parsed;
-      } catch {
-        raw = trimmed.split(/[,\n]/);
-      }
-    } else {
-      raw = trimmed.split(/[,\n]/);
-    }
-  }
-
-  const out: string[] = [];
-  for (const item of raw) {
-    if (typeof item !== "string") continue;
-    const s = item.trim();
-    if (!s) continue;
-    if (s.toLowerCase() === "all" || s === "*") return [];
-    if (!out.includes(s)) out.push(s);
-  }
-  return out;
+/** The doc's `source` value, or `null` when it has none. */
+export function sourceOf(
+  properties: Record<string, unknown> | undefined
+): string | null {
+  const v = properties?.[SOURCE_PROPERTY];
+  return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
 /** Port search rule restricting results to the selected sources, or `null` for all. */
@@ -54,6 +27,30 @@ export function matchesSourceFilter(
   sources: string[]
 ): boolean {
   if (sources.length === 0) return true;
-  const v = properties?.[SOURCE_PROPERTY];
-  return typeof v === "string" && sources.includes(v.trim());
+  const v = sourceOf(properties);
+  return v != null && sources.includes(v);
+}
+
+/** localStorage key for the viewer's dropdown choice, one per Port page. */
+export function sourceStorageKey(pageId: string | undefined): string {
+  return `techdocs-source:${pageId?.trim() || "default"}`;
+}
+
+/** Saved dropdown choice for this page, or `""` (All) when nothing is saved. */
+export function readSelectedSource(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Save the dropdown choice; choosing All clears it. */
+export function writeSelectedSource(key: string, source: string): void {
+  try {
+    if (source) localStorage.setItem(key, source);
+    else localStorage.removeItem(key);
+  } catch {
+    /* storage blocked: the choice just won't persist */
+  }
 }

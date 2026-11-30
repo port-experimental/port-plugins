@@ -13,7 +13,23 @@
       "source": {
         "title": "Source",
         "type": "string",
-        "description": "Where the document was ingested from (e.g. git, confluence, notion). Used by the TechDocs widget source filter."
+        "description": "The tool the document was ingested from. Used by the TechDocs widget source dropdown. Add values here when you connect a new tool.",
+        "enum": [
+          "github",
+          "gitlab",
+          "bitbucket",
+          "azure-devops",
+          "confluence",
+          "notion"
+        ],
+        "enumColors": {
+          "github": "darkGray",
+          "gitlab": "orange",
+          "bitbucket": "blue",
+          "azure-devops": "paleBlue",
+          "confluence": "blue",
+          "notion": "lightGray"
+        }
       },
       "filePath": {
         "title": "File Path",

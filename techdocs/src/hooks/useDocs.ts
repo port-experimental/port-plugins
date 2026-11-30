@@ -1,6 +1,7 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { fetchTechDocsPage } from "../api/fetchDocs";
+import { fetchTechDocSources, fetchTechDocsPage } from "../api/fetchDocs";
+import { sourceOf } from "../utils/sourceFilter";
 import type { PluginConfig, TechDocEntity } from "../types";
 import { usePostMessageData } from "./usePostMessageData";
 import { fetchTechDocsRelatedToEntityPage } from "../api/fetchRelatedTechDocSearch";
@@ -37,6 +38,8 @@ export function useDocs(config: PluginConfig) {
         getNextPageParam: (lastPage) => lastPage.next ?? undefined,
         enabled: !isEntityPage && !!portToken && !!portApiBaseUrl,
         staleTime: 5 * 60 * 1000,
+        // Keep showing the current list while another source loads
+        placeholderData: keepPreviousData,
     });
 
     const relatedDocsQuery = useInfiniteQuery({
@@ -67,6 +70,16 @@ export function useDocs(config: PluginConfig) {
         getNextPageParam: (lastPage) => lastPage.next ?? undefined,
         enabled: isEntityPage && !!portToken && !!portApiBaseUrl,
         staleTime: 5 * 60 * 1000,
+        placeholderData: keepPreviousData,
+    });
+
+    // All source values on the blueprint, for the sidebar dropdown
+    const sourcesQuery = useQuery({
+        queryKey: ["techDocSources", config.techDocBlueprint],
+        queryFn: () =>
+            fetchTechDocSources(portApiBaseUrl!, portToken!, config.techDocBlueprint),
+        enabled: !!portToken && !!portApiBaseUrl,
+        staleTime: 5 * 60 * 1000,
     });
 
     const activeQuery = isEntityPage ? relatedDocsQuery : docsQuery;
@@ -86,6 +99,17 @@ export function useDocs(config: PluginConfig) {
         return out;
     }, [activeQuery.data]);
 
+    // Union with sources on loaded docs, so the dropdown still works if the
+    // sources request fails
+    const sourceOptions = useMemo(() => {
+        const set = new Set(sourcesQuery.data ?? []);
+        for (const d of docs) {
+            const s = sourceOf(d.properties);
+            if (s) set.add(s);
+        }
+        return [...set].sort((a, b) => a.localeCompare(b));
+    }, [sourcesQuery.data, docs]);
+
     return {
         docs,
         isLoading: activeQuery.isLoading,
@@ -93,5 +117,9 @@ export function useDocs(config: PluginConfig) {
         fetchMoreDocs: activeQuery.fetchNextPage,
         hasMoreDocs: Boolean(activeQuery.hasNextPage),
         isFetchingMoreDocs: activeQuery.isFetchingNextPage,
+        isSwitchingSource: activeQuery.isPlaceholderData,
+        sourceOptions,
+        /** False until the full list of sources has been requested. */
+        sourceOptionsReady: !sourcesQuery.isPending,
     };
 }

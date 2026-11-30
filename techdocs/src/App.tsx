@@ -22,7 +22,11 @@ import {
 } from "./utils/internalDocLinks";
 import { LoadingDocsView } from "./components/DocViewer/LoadingDocsView";
 import { ErrorDocView } from "./components/DocViewer/ErrorDocView";
-import { parseSourceFilter } from "./utils/sourceFilter";
+import {
+  readSelectedSource,
+  sourceStorageKey,
+  writeSelectedSource,
+} from "./utils/sourceFilter";
 
 function blueprintParamValue(value: unknown, fallback: string): string {
   if (value == null || value === "") return fallback;
@@ -37,7 +41,7 @@ function blueprintParamValue(value: unknown, fallback: string): string {
   return fallback;
 }
 
-function configFromParams(params: Params): PluginConfig {
+function configFromParams(params: Params, selectedSource: string): PluginConfig {
   const techDocBlueprint = blueprintParamValue(
     params["techDocBlueprint"]?.value,
     "techDoc"
@@ -50,13 +54,29 @@ function configFromParams(params: Params): PluginConfig {
     techDocBlueprint,
     techdocsSourceBlueprint,
     relatedToDirection: "downstream",
-    sources: parseSourceFilter(params["techDocSources"]?.value),
+    sources: selectedSource ? [selectedSource] : [],
   };
 }
 
 export function App() {
-  const { params, portToken, portApiBaseUrl } = usePostMessageData();
-  const config = configFromParams(params);
+  const { params, portToken, portApiBaseUrl, page } = usePostMessageData();
+  /** Source picked in the sidebar dropdown; `""` means All. Saved per page. */
+  const sourceKey = sourceStorageKey(page?.identifier);
+  const [selectedSource, setSelectedSource] = useState(() =>
+    readSelectedSource(sourceKey)
+  );
+  // Port can send the page after the first render, so re-read when it arrives
+  useEffect(() => {
+    setSelectedSource(readSelectedSource(sourceKey));
+  }, [sourceKey]);
+  const handleSourceChange = useCallback(
+    (source: string) => {
+      setSelectedSource(source);
+      writeSelectedSource(sourceKey, source);
+    },
+    [sourceKey]
+  );
+  const config = configFromParams(params, selectedSource);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const layoutStacked = useMediaQuery("(max-width: 768px)");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -68,7 +88,21 @@ export function App() {
     fetchMoreDocs,
     hasMoreDocs,
     isFetchingMoreDocs,
+    isSwitchingSource,
+    sourceOptions,
+    sourceOptionsReady,
   } = useDocs(config);
+
+  // A saved source that no longer exists falls back to All
+  useEffect(() => {
+    if (
+      selectedSource &&
+      sourceOptionsReady &&
+      !sourceOptions.includes(selectedSource)
+    ) {
+      handleSourceChange("");
+    }
+  }, [selectedSource, sourceOptions, sourceOptionsReady, handleSourceChange]);
 
   const [fetchedDocs, setFetchedDocs] = useState<TechDocEntity[]>([]);
 
@@ -232,6 +266,10 @@ export function App() {
               hasMoreDocs={hasMoreDocs}
               isFetchingMoreDocs={isFetchingMoreDocs}
               onLoadMoreDocs={fetchMoreDocs}
+              sourceOptions={sourceOptions}
+              selectedSource={selectedSource}
+              onSourceChange={handleSourceChange}
+              isSwitchingSource={isSwitchingSource}
             />
           </div>
         </div>
@@ -248,6 +286,10 @@ export function App() {
               hasMoreDocs={hasMoreDocs}
               isFetchingMoreDocs={isFetchingMoreDocs}
               onLoadMoreDocs={fetchMoreDocs}
+              sourceOptions={sourceOptions}
+              selectedSource={selectedSource}
+              onSourceChange={handleSourceChange}
+              isSwitchingSource={isSwitchingSource}
             />
           </div>
           <ColumnResizeHandle

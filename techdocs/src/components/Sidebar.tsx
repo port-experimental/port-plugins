@@ -9,6 +9,22 @@ interface SidebarProps {
   hasMoreDocs?: boolean;
   isFetchingMoreDocs?: boolean;
   onLoadMoreDocs?: () => void;
+  /** Distinct `source` values for the dropdown; hidden when empty. */
+  sourceOptions?: string[];
+  /** Selected source, or `""` for All. */
+  selectedSource?: string;
+  onSourceChange?: (source: string) => void;
+  /** True while docs for a newly selected source are loading. */
+  isSwitchingSource?: boolean;
+}
+
+/** Case-insensitive match on title, file path and markdown content. */
+function matchesSearch(doc: TechDocEntity, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [doc.title, doc.properties.filePath, doc.properties.content].some(
+    (v) => typeof v === "string" && v.toLowerCase().includes(q)
+  );
 }
 
 interface TreeNode {
@@ -121,8 +137,17 @@ export function Sidebar({
   hasMoreDocs = false,
   isFetchingMoreDocs = false,
   onLoadMoreDocs,
+  sourceOptions = [],
+  selectedSource = "",
+  onSourceChange,
+  isSwitchingSource = false,
 }: SidebarProps) {
-  const tree = useMemo(() => buildTree(docs), [docs]);
+  const [search, setSearch] = useState("");
+  const visibleDocs = useMemo(
+    () => docs.filter((d) => matchesSearch(d, search)),
+    [docs, search]
+  );
+  const tree = useMemo(() => buildTree(visibleDocs), [visibleDocs]);
 
   const handleScroll = useCallback(
     (e: UIEvent<HTMLElement>) => {
@@ -137,36 +162,67 @@ export function Sidebar({
     [hasMoreDocs, isFetchingMoreDocs, onLoadMoreDocs]
   );
 
-  if (docs.length === 0) {
-    return (
-      <nav className="sidebar">
-        <div className="sidebar-header">Documentation</div>
-        <p className="sidebar-empty">No documents found.</p>
-      </nav>
-    );
-  }
-
   return (
     <nav className="sidebar" onScroll={handleScroll}>
       <div className="sidebar-header">Documentation</div>
-      <ul className="tree-list tree-root">
-        {Array.from(tree.values()).map((repoNode) => (
-          <li key={repoNode.label} className="tree-repo">
-            <div className="tree-repo-label">{repoNode.label}</div>
-            <ul className="tree-list">
-              {Array.from(repoNode.children.values()).map((child) => (
-                <TreeItem
-                  key={child.docId ?? child.label}
-                  node={child}
-                  depth={0}
-                  activeDocId={activeDocId}
-                  onSelect={onSelect}
-                />
+      <div className="sidebar-controls">
+        {sourceOptions.length > 0 && onSourceChange ? (
+          <label className="sidebar-field">
+            <span className="sidebar-field-label">Source</span>
+            <select
+              className="sidebar-select"
+              value={selectedSource}
+              onChange={(e) => onSourceChange(e.target.value)}
+            >
+              <option value="">All</option>
+              {sourceOptions.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
-            </ul>
-          </li>
-        ))}
-      </ul>
+            </select>
+          </label>
+        ) : null}
+        <input
+          type="search"
+          className="sidebar-search"
+          placeholder="Search docs…"
+          aria-label="Search docs"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      {isSwitchingSource ? (
+        <div className="sidebar-loading-more" role="status" aria-live="polite">
+          Loading…
+        </div>
+      ) : null}
+      {visibleDocs.length === 0 ? (
+        <p className="sidebar-empty">
+          {docs.length === 0
+            ? "No documents found."
+            : "No loaded documents match your search."}
+        </p>
+      ) : (
+        <ul className="tree-list tree-root">
+          {Array.from(tree.values()).map((repoNode) => (
+            <li key={repoNode.label} className="tree-repo">
+              <div className="tree-repo-label">{repoNode.label}</div>
+              <ul className="tree-list">
+                {Array.from(repoNode.children.values()).map((child) => (
+                  <TreeItem
+                    key={child.docId ?? child.label}
+                    node={child}
+                    depth={0}
+                    activeDocId={activeDocId}
+                    onSelect={onSelect}
+                  />
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
       {isFetchingMoreDocs ? (
         <div className="sidebar-loading-more" role="status" aria-live="polite">
           Loading more…

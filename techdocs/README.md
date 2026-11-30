@@ -21,7 +21,8 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 - Copy file URL (GitHub) from the **View source** control in the header
 - Inherits Port's theme (light/dark mode) automatically
 - Configurable blueprint identifiers via widget parameters
-- **Source filter** — render docs from every source, or only some (e.g. `git`, `confluence`) via the tech doc `source` property
+- **Source dropdown** — show docs from all sources or just one (e.g. `github`, `confluence`), based on the tech doc `source` property
+- **Search** — filter the sidebar by title, file path or content
 
 ## Images in ingested READMEs
 
@@ -141,31 +142,34 @@ port-plugins upload \
 2. Click **+ Widget** → **Custom Widget**
 3. Select **TechDocs Viewer**
 4. Optionally set **Tech Doc blueprint** and **Tech Doc related blueprint** (defaults: `techDoc` and `githubRepository`)
-5. Optionally set **Tech Doc sources** to limit the view to specific sources (see [Filtering by source](#filtering-by-source))
 
-### Filtering by source
+### Filtering by source and searching
 
-Tech docs from several places (Git, Confluence, Notion, …) can live in the same `techDoc` blueprint. Each entity's **`source`** property records where it came from; the GitHub mapping in [`integration-mapping.yaml`](./blueprints/integration-mapping.yaml) sets it to `git`, and other integrations should set their own value (e.g. `confluence`).
+Tech docs from several tools (GitHub, GitLab, Confluence, Notion, …) can live in the same `techDoc` blueprint. Each entity's **`source`** property records the tool it came from; the GitHub mapping in [`integration-mapping.yaml`](./blueprints/integration-mapping.yaml) sets it to `github`, and each other integration should set its own value in its mapping, for example:
 
-The **Tech Doc sources** widget parameter (`techDocSources`) controls which ones the widget shows:
+```yaml
+# GitLab integration mapping
+source: '"gitlab"'
+# Confluence integration mapping
+source: '"confluence"'
+```
 
-| Value | Result |
-|-------|--------|
-| *(empty)* or `all` | All tech docs, whatever their source (default) |
-| `git` | Only docs with `source = git` |
-| `git, confluence` | Docs from Git **or** Confluence |
+In [`techDoc.json`](./blueprints/techDoc.json), `source` is an **enum** with these values: `github`, `gitlab`, `bitbucket`, `azure-devops`, `confluence`, `notion`. Port rejects any other value, so add it to the enum before connecting a new tool. The dropdown shows exactly the values found on your docs, so nothing in the widget needs to change.
 
-The value is a comma-separated list (a JSON array such as `["git","confluence"]` also works). Matching is **exact and case-sensitive**, so use the same values your mappings write. If any entry is `all` or `*`, the whole filter is ignored and every source is shown (e.g. `git, all` shows all docs). The filter applies on dashboards, on entity pages, and when resolving internal markdown links.
+The top of the sidebar has two controls for viewers:
 
-> **Before setting a filter:** make sure your `techDoc` blueprint has the `source` property (see [`techDoc.json`](./blueprints/techDoc.json)) and that every integration writing tech docs sets it, then resync. If the property is missing, filtered searches return no docs.
+- **Source dropdown** — lists **All** (the default) plus every `source` value found on the tech doc blueprint. Picking one reloads the sidebar with only that source's docs. It applies on dashboards, on entity pages, and when resolving internal markdown links. The dropdown is hidden when no doc has a `source`. The choice is remembered in the viewer's browser for each Port page, so it survives refreshes until they change it; if the saved source no longer exists, the widget falls back to **All**.
+- **Search box** — filters the sidebar as you type, matching title, file path and markdown content (case-insensitive). It searches the docs already loaded; scroll the sidebar to load more if you have more than 200.
 
-> **Existing entities:** docs ingested before `source` was added have no value and are excluded whenever a filter is set. Resync the integration after adding `source` to its mapping.
+> **Before relying on the dropdown:** make sure your `techDoc` blueprint has the `source` property (see [`techDoc.json`](./blueprints/techDoc.json)) and that every integration writing tech docs sets it, then resync. Docs ingested before `source` existed have no value, so they only appear under **All**.
 
 ### Entity page behaviour
 
 When the widget runs on an **entity page** (Port sends `PLUGIN_DATA.entity` with blueprint and identifier), the sidebar lists only **tech docs related to that host entity**. On **dashboards** (no host entity), it loads all ingested tech docs as before.
 
 Related docs are resolved with [`POST /v1/blueprints/{techDocBlueprint}/entities/search`](https://docs.port.io/api-reference/search-entities) using **`relatedTo`** from the host entity on the tech doc blueprint.
+
+> **Tip (Confluence):** add an optional relation from `techDoc` to your Confluence space blueprint and set it in the Confluence mapping. The widget then lists every page in a space when placed on that space's entity page — no widget changes needed.
 
 
 ## Widget Parameters
@@ -176,7 +180,6 @@ Configured via `upload-params.json`:
 |-----------------|---------------|------|----------|---------|-------------|
 | Tech Doc blueprint | `techDocBlueprint` | blueprint | No | `techDoc` | Blueprint for documentation entities |
 | Tech Doc related blueprint | `techdocsSourceBlueprint` | blueprint | No | `githubRepository` | Blueprint for related repository entities (sidebar grouping) |
-| Tech Doc sources | `techDocSources` | string | No | *(all)* | Comma-separated `source` values to include, e.g. `git,confluence`. Empty or `all` shows every source |
 
 ## Local Development
 
@@ -232,7 +235,7 @@ techdocs/
 │   └── utils/
 │       ├── internalDocLinks.ts      # Relative path resolution + doc lookup
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
-│       ├── sourceFilter.ts          # `techDocSources` param parsing + search rule
+│       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
@@ -253,6 +256,8 @@ techdocs/
 | Widget ignores Port theme | `applyThemeCss()` not called | Ensure `usePostMessageData` hook calls `sdk.applyThemeCss()` on mount |
 | Broken images in doc body | README uses `https://…` image URLs | Port plugin CSP blocks external media; see [Images in ingested READMEs](#images-in-ingested-readmes) |
 | Internal markdown link does nothing | Wrong relative path, different `repository`, or target doc not loaded yet | Fix path (e.g. `../../README.md` from `apps/Frontend/`, not `../README.md`); ensure both docs share the same repo relation; scroll sidebar to load more entities |
-| Docs from a source are missing | `techDocSources` excludes them, or their `source` value differs (case, spelling) or is empty | Clear the parameter to show all, or match the exact `source` values; resync older entities so they get `source` |
+| Source dropdown missing | No tech doc has a `source` value | Add `source` to the blueprint and your integration mappings, then resync |
+| Doc missing after picking a source | Its `source` is empty or spelled differently (values are case-sensitive) | Check the entity's `source` in the catalog; resync older entities so they get `source` |
+| Search doesn't find a doc | It isn't loaded yet (search covers loaded docs only) | Scroll the sidebar to load more, then search again |
 | Internal link opens Port / new tab | Link treated as external | Only same-repo relative paths matching an ingested `filePath` stay in-widget; `https://` links always use the SDK bridge |
 | External link fails in Port | Outdated SDK | Use `@port-labs/plugins-sdk` ≥ 0.1.1 (see [Internal and external markdown links](#internal-and-external-markdown-links)) |

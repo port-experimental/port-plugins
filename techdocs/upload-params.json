@@ -8,11 +8,5 @@
     "type": "blueprint",
     "isRequired": false,
     "label": "Tech Doc related blueprint"
-  },
-  "techDocSources": {
-    "type": "string",
-    "isRequired": false,
-    "label": "Tech Doc sources",
-    "description": "Comma-separated source values to show, e.g. git,confluence. Empty = all sources."
   }
 }

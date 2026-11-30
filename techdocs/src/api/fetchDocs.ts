@@ -7,7 +7,12 @@ import {
 } from "../utils/internalDocLinks";
 import { MOCK_DOCS } from "../utils/mocks";
 import { portFetch } from "./portFetch";
-import { buildSourceRule, matchesSourceFilter } from "../utils/sourceFilter";
+import {
+  buildSourceRule,
+  matchesSourceFilter,
+  sourceOf,
+  SOURCE_PROPERTY,
+} from "../utils/sourceFilter";
 
 /** Matches Port entity scan / search pagination (`limit` + `from` cursor). */
 const TECH_DOCS_SCAN_LIMIT = 200;
@@ -109,6 +114,52 @@ export async function fetchTechDocsPage(
     ),
     next,
   };
+}
+
+/** Safety cap on pages scanned when listing sources (200 entities per page). */
+const SOURCE_SCAN_MAX_PAGES = 25;
+
+/**
+ * Distinct `source` values across all tech docs, sorted, for the sidebar dropdown.
+ * Uses `include` so only identifiers and `source` come back, not doc content.
+ */
+export async function fetchTechDocSources(
+  baseUrl: string,
+  token: string,
+  techDocBlueprint: string
+): Promise<string[]> {
+  const found = new Set<string>();
+
+  if (DEV_MOCK) {
+    for (const d of MOCK_DOCS) {
+      const s = sourceOf(d.properties);
+      if (s) found.add(s);
+    }
+    return [...found].sort((a, b) => a.localeCompare(b));
+  }
+
+  const path = `/v1/blueprints/${encodeURIComponent(techDocBlueprint)}/entities/search`;
+  let from: string | null = null;
+  for (let page = 0; page < SOURCE_SCAN_MAX_PAGES; page++) {
+    const response = await portFetch(baseUrl, token, path, {
+      method: "POST",
+      body: JSON.stringify({
+        query: { combinator: "and", rules: [] },
+        include: ["$identifier", `properties.${SOURCE_PROPERTY}`],
+        limit: TECH_DOCS_SCAN_LIMIT,
+        ...(from ? { from } : {}),
+      }),
+    });
+    const data = await response.json();
+    for (const e of (data.entities ?? []) as Record<string, unknown>[]) {
+      const s = sourceOf(e.properties as Record<string, unknown> | undefined);
+      if (s) found.add(s);
+    }
+    from = normalizeNext(data.next);
+    if (!from) break;
+  }
+
+  return [...found].sort((a, b) => a.localeCompare(b));
 }
 
 /**

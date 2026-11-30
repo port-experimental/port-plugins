@@ -40,7 +40,7 @@ export type PluginConfig = {
    */
   relatedToDirection: RelatedToDirection;
   /**
-   * Values of the tech doc `source` property to include (e.g. `git`, `confluence`).
+   * Values of the tech doc `source` property to include (e.g. `github`, `confluence`).
    * Empty means all sources.
    */
   sources: string[];
