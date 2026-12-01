@@ -3,7 +3,7 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
 ![TypeScript](https://img.shields.io/badge/typescript-5.7-blue)
@@ -21,6 +21,8 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 - Copy file URL (GitHub) from the **View source** control in the header
 - Inherits Port's theme (light/dark mode) automatically
 - Configurable blueprint identifiers via widget parameters
+- **Source dropdown** — show docs from all sources or just one (e.g. `github`, `confluence`), based on the tech doc `source` property
+- **Search** — filter the sidebar by title, file path or content
 
 ## Images in ingested READMEs
 
@@ -39,11 +41,14 @@ TechDocs resolves **relative** markdown links against the current document’s `
 | Same-page hash | `[Endpoints](#endpoints)` | Scrolls within the current doc (when a heading id exists) |
 | Cross-repo relative | `[Other](../README.md)` on repo B | Resolves within repo B only — not another repository’s docs |
 | External | `[Port](https://docs.port.io)` | Opens via Port’s iframe link bridge |
+| Full URL to another ingested doc | `[Data flow](https://<site>.atlassian.net/wiki/spaces/ENG/pages/5701633/Data+flow)` | Treated as external: opens the original page (Confluence, GitHub, …) in a new tab, not in the widget |
 
 **Requirements for internal links to work in production:**
 
 - The GitHub `file` mapping must ingest the target paths as `techDoc` entities (see [integration mapping](#2-configure-the-github-ocean-integration-mapping)); each entity needs a correct **`filePath`** property.
 - If the target is not in the sidebar yet, TechDocs looks it up on click via the same blueprint search API (`filePath` + repository). If no entity exists, the link does nothing (it does not open Port’s external link flow).
+
+**Confluence and other non-Git sources:** in-widget navigation is supported only for relative links between Git docs in the same repository. Confluence exports links between pages as full URLs, and they are ingested unchanged, so clicking one opens the page in Confluence in a new tab. The same applies to links between sources (e.g. a Confluence page linking to a GitHub file). Converting these links to relative paths would have to happen during ingestion and is not supported.
 
 Port’s plugin SDK intercepts ordinary `<a href>` clicks in the iframe. Internal targets are rendered as controls that do not trigger that bridge, so navigation stays inside TechDocs.
 
@@ -141,11 +146,33 @@ port-plugins upload \
 3. Select **TechDocs Viewer**
 4. Optionally set **Tech Doc blueprint** and **Tech Doc related blueprint** (defaults: `techDoc` and `githubRepository`)
 
+### Filtering by source and searching
+
+Tech docs from several tools (GitHub, GitLab, Confluence, Notion, …) can live in the same `techDoc` blueprint. Each entity's **`source`** property records the tool it came from; the GitHub mapping in [`integration-mapping.yaml`](./blueprints/integration-mapping.yaml) sets it to `github`, and each other integration should set its own value in its mapping, for example:
+
+```yaml
+# GitLab integration mapping
+source: '"gitlab"'
+# Confluence integration mapping
+source: '"confluence"'
+```
+
+In [`techDoc.json`](./blueprints/techDoc.json), `source` is an **enum** with these values: `github`, `gitlab`, `bitbucket`, `azure-devops`, `confluence`, `notion`. Port rejects any other value, so add it to the enum before connecting a new tool. The dropdown shows exactly the values found on your docs, so nothing in the widget needs to change.
+
+The top of the sidebar has two controls for viewers:
+
+- **Source dropdown** — lists **All** (the default) plus every `source` value found on the tech doc blueprint. Picking one reloads the sidebar with only that source's docs. It applies on dashboards, on entity pages, and when resolving internal markdown links. The dropdown is hidden when no doc has a `source`. The choice is remembered in the viewer's browser for each Port page, so it survives refreshes until they change it; if the saved source no longer exists, the widget falls back to **All**.
+- **Search box** — filters the sidebar as you type, matching title, file path and markdown content (case-insensitive). It searches the docs already loaded; scroll the sidebar to load more if you have more than 200.
+
+> **Before relying on the dropdown:** make sure your `techDoc` blueprint has the `source` property (see [`techDoc.json`](./blueprints/techDoc.json)) and that every integration writing tech docs sets it, then resync. Docs ingested before `source` existed have no value, so they only appear under **All**.
+
 ### Entity page behaviour
 
 When the widget runs on an **entity page** (Port sends `PLUGIN_DATA.entity` with blueprint and identifier), the sidebar lists only **tech docs related to that host entity**. On **dashboards** (no host entity), it loads all ingested tech docs as before.
 
 Related docs are resolved with [`POST /v1/blueprints/{techDocBlueprint}/entities/search`](https://docs.port.io/api-reference/search-entities) using **`relatedTo`** from the host entity on the tech doc blueprint.
+
+> **Tip (Confluence):** add an optional relation from `techDoc` to your Confluence space blueprint and set it in the Confluence mapping. The widget then lists every page in a space when placed on that space's entity page — no widget changes needed.
 
 
 ## Widget Parameters
@@ -211,6 +238,7 @@ techdocs/
 │   └── utils/
 │       ├── internalDocLinks.ts      # Relative path resolution + doc lookup
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
+│       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
@@ -231,5 +259,8 @@ techdocs/
 | Widget ignores Port theme | `applyThemeCss()` not called | Ensure `usePostMessageData` hook calls `sdk.applyThemeCss()` on mount |
 | Broken images in doc body | README uses `https://…` image URLs | Port plugin CSP blocks external media; see [Images in ingested READMEs](#images-in-ingested-readmes) |
 | Internal markdown link does nothing | Wrong relative path, different `repository`, or target doc not loaded yet | Fix path (e.g. `../../README.md` from `apps/Frontend/`, not `../README.md`); ensure both docs share the same repo relation; scroll sidebar to load more entities |
+| Source dropdown missing | No tech doc has a `source` value, or the blueprint has no `source` property | Add `source` to the blueprint and your integration mappings, then resync. Until then the widget shows all docs as before; one `422` for the source list in the browser console is expected |
+| Doc missing after picking a source | Its `source` is empty or spelled differently (values are case-sensitive) | Check the entity's `source` in the catalog; resync older entities so they get `source` |
+| Search doesn't find a doc | It isn't loaded yet (search covers loaded docs only) | Scroll the sidebar to load more, then search again |
 | Internal link opens Port / new tab | Link treated as external | Only same-repo relative paths matching an ingested `filePath` stay in-widget; `https://` links always use the SDK bridge |
 | External link fails in Port | Outdated SDK | Use `@port-labs/plugins-sdk` ≥ 0.1.1 (see [Internal and external markdown links](#internal-and-external-markdown-links)) |

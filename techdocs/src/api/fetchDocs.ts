@@ -7,6 +7,12 @@ import {
 } from "../utils/internalDocLinks";
 import { MOCK_DOCS } from "../utils/mocks";
 import { portFetch } from "./portFetch";
+import {
+  buildSourceRule,
+  matchesSourceFilter,
+  sourceOf,
+  SOURCE_PROPERTY,
+} from "../utils/sourceFilter";
 
 /** Matches Port entity scan / search pagination (`limit` + `from` cursor). */
 const TECH_DOCS_SCAN_LIMIT = 200;
@@ -53,6 +59,7 @@ export async function fetchTechDocsPage(
   token: string,
   techDocBlueprint: string,
   techdocsSourceBlueprint: string,
+  sources: string[],
   from?: string | null
 ): Promise<TechDocsPage> {
   if (DEV_MOCK) {
@@ -63,19 +70,23 @@ export async function fetchTechDocsPage(
         ? 0
         : Math.max(0, parseInt(from, 10) || 0);
     const start = pageIndex * PAGE_SIZE;
-    const slice = MOCK_DOCS.slice(start, start + PAGE_SIZE);
-    const more = start + PAGE_SIZE < MOCK_DOCS.length;
+    const docs = MOCK_DOCS.filter((d) =>
+      matchesSourceFilter(d.properties, sources)
+    );
+    const slice = docs.slice(start, start + PAGE_SIZE);
+    const more = start + PAGE_SIZE < docs.length;
     return {
       entities: slice,
       next: more ? String(pageIndex + 1) : null,
     };
   }
 
+  const sourceRule = buildSourceRule(sources);
   const path = `/v1/blueprints/${encodeURIComponent(techDocBlueprint)}/entities/search`;
   const body: Record<string, unknown> = {
     query: {
       combinator: "and",
-      rules: [],
+      rules: sourceRule ? [sourceRule] : [],
     },
     limit: TECH_DOCS_SCAN_LIMIT,
     ...(from && from.trim() ? { from: from.trim() } : {}),
@@ -105,6 +116,53 @@ export async function fetchTechDocsPage(
   };
 }
 
+/** Safety cap on pages scanned when listing sources (200 entities per page). */
+const SOURCE_SCAN_MAX_PAGES = 25;
+
+/**
+ * Distinct `source` values across all tech docs, sorted, for the sidebar dropdown.
+ * Uses `include` so only identifiers and `source` come back, not doc content.
+ */
+export async function fetchTechDocSources(
+  baseUrl: string,
+  token: string,
+  techDocBlueprint: string
+): Promise<string[]> {
+  const found = new Set<string>();
+
+  if (DEV_MOCK) {
+    for (const d of MOCK_DOCS) {
+      const s = sourceOf(d.properties);
+      if (s) found.add(s);
+    }
+    return [...found].sort((a, b) => a.localeCompare(b));
+  }
+
+  const path = `/v1/blueprints/${encodeURIComponent(techDocBlueprint)}/entities/search`;
+  let from: string | null = null;
+  for (let page = 0; page < SOURCE_SCAN_MAX_PAGES; page++) {
+    const response = await portFetch(baseUrl, token, path, {
+      method: "POST",
+      body: JSON.stringify({
+        query: { combinator: "and", rules: [] },
+        // Port expects plain property identifiers here (`source`), not `properties.source`
+        include: ["$identifier", SOURCE_PROPERTY],
+        limit: TECH_DOCS_SCAN_LIMIT,
+        ...(from ? { from } : {}),
+      }),
+    });
+    const data = await response.json();
+    for (const e of (data.entities ?? []) as Record<string, unknown>[]) {
+      const s = sourceOf(e.properties as Record<string, unknown> | undefined);
+      if (s) found.add(s);
+    }
+    from = normalizeNext(data.next);
+    if (!from) break;
+  }
+
+  return [...found].sort((a, b) => a.localeCompare(b));
+}
+
 /**
  * Fallback when a markdown link targets a techDoc not yet in the sidebar list.
  * Uses the same blueprint search endpoint as {@link fetchTechDocsPage}.
@@ -115,7 +173,8 @@ export async function fetchTechDocByFilePath(
   techDocBlueprint: string,
   techdocsSourceBlueprint: string,
   repository: string,
-  filePath: string
+  filePath: string,
+  sources: string[] = []
 ): Promise<TechDocEntity | null> {
   const candidates = filePathSearchCandidates(filePath);
 
@@ -125,6 +184,7 @@ export async function fetchTechDocByFilePath(
       const found = MOCK_DOCS.find(
         (d) =>
           d.relations.repository === repository &&
+          matchesSourceFilter(d.properties, sources) &&
           normalizeRepoPath(d.properties.filePath ?? "") === fp
       );
       if (found) return found;
@@ -138,16 +198,19 @@ export async function fetchTechDocByFilePath(
     value: fp,
   }));
 
+  const sourceRule = buildSourceRule(sources);
   const path = `/v1/blueprints/${encodeURIComponent(techDocBlueprint)}/entities/search`;
   const response = await portFetch(baseUrl, token, path, {
     method: "POST",
     body: JSON.stringify({
       query: {
         combinator: "and",
-        rules:
-          filePathRules.length === 1
+        rules: [
+          ...(filePathRules.length === 1
             ? filePathRules
-            : [{ combinator: "or", rules: filePathRules }],
+            : [{ combinator: "or", rules: filePathRules }]),
+          ...(sourceRule ? [sourceRule] : []),
+        ],
       },
       limit: 20,
     }),
