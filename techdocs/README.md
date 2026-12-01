@@ -256,7 +256,7 @@ techdocs/
 | Widget ignores Port theme | `applyThemeCss()` not called | Ensure `usePostMessageData` hook calls `sdk.applyThemeCss()` on mount |
 | Broken images in doc body | README uses `https://…` image URLs | Port plugin CSP blocks external media; see [Images in ingested READMEs](#images-in-ingested-readmes) |
 | Internal markdown link does nothing | Wrong relative path, different `repository`, or target doc not loaded yet | Fix path (e.g. `../../README.md` from `apps/Frontend/`, not `../README.md`); ensure both docs share the same repo relation; scroll sidebar to load more entities |
-| Source dropdown missing | No tech doc has a `source` value | Add `source` to the blueprint and your integration mappings, then resync |
+| Source dropdown missing | No tech doc has a `source` value, or the blueprint has no `source` property | Add `source` to the blueprint and your integration mappings, then resync. Until then the widget shows all docs as before; one `422` for the source list in the browser console is expected |
 | Doc missing after picking a source | Its `source` is empty or spelled differently (values are case-sensitive) | Check the entity's `source` in the catalog; resync older entities so they get `source` |
 | Search doesn't find a doc | It isn't loaded yet (search covers loaded docs only) | Scroll the sidebar to load more, then search again |
 | Internal link opens Port / new tab | Link treated as external | Only same-repo relative paths matching an ingested `filePath` stay in-widget; `https://` links always use the SDK bridge |

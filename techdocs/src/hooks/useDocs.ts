@@ -80,6 +80,8 @@ export function useDocs(config: PluginConfig) {
             fetchTechDocSources(portApiBaseUrl!, portToken!, config.techDocBlueprint),
         enabled: !!portToken && !!portApiBaseUrl,
         staleTime: 5 * 60 * 1000,
+        // Fails with 422 when the blueprint has no `source` property; retrying won't help
+        retry: false,
     });
 
     const activeQuery = isEntityPage ? relatedDocsQuery : docsQuery;
