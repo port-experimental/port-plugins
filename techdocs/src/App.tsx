@@ -23,6 +23,7 @@ import {
 import { LoadingDocsView } from "./components/DocViewer/LoadingDocsView";
 import { ErrorDocView } from "./components/DocViewer/ErrorDocView";
 import {
+  matchesSourceFilter,
   readSelectedSource,
   sourceStorageKey,
   writeSelectedSource,
@@ -106,16 +107,24 @@ export function App() {
 
   const [fetchedDocs, setFetchedDocs] = useState<TechDocEntity[]>([]);
 
+  // Docs fetched to resolve internal links belong to the source they were
+  // fetched under, so drop them when the source changes
+  useEffect(() => {
+    setFetchedDocs([]);
+  }, [selectedSource]);
+
   const docs = useMemo(() => {
     const seen = new Set<string>();
     const out: TechDocEntity[] = [];
     for (const doc of [...loadedDocs, ...fetchedDocs]) {
       if (seen.has(doc.identifier)) continue;
+      // Guards against any doc outside the selected source reaching the sidebar
+      if (!matchesSourceFilter(doc.properties, config.sources)) continue;
       seen.add(doc.identifier);
       out.push(doc);
     }
     return out;
-  }, [loadedDocs, fetchedDocs]);
+  }, [loadedDocs, fetchedDocs, config.sources]);
 
   const resolveLinkTarget = useCallback(
     async (

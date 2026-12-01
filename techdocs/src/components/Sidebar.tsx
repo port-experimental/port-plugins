@@ -148,6 +148,12 @@ export function Sidebar({
     [docs, search]
   );
   const tree = useMemo(() => buildTree(visibleDocs), [visibleDocs]);
+  // Keep the saved source selectable even if it's missing from the options
+  // (e.g. the source list failed to load), so viewers can always get back to All
+  const options =
+    selectedSource && !sourceOptions.includes(selectedSource)
+      ? [...sourceOptions, selectedSource]
+      : sourceOptions;
 
   const handleScroll = useCallback(
     (e: UIEvent<HTMLElement>) => {
@@ -166,7 +172,7 @@ export function Sidebar({
     <nav className="sidebar" onScroll={handleScroll}>
       <div className="sidebar-header">Documentation</div>
       <div className="sidebar-controls">
-        {sourceOptions.length > 0 && onSourceChange ? (
+        {options.length > 0 && onSourceChange ? (
           <label className="sidebar-field">
             <span className="sidebar-field-label">Source</span>
             <select
@@ -175,7 +181,7 @@ export function Sidebar({
               onChange={(e) => onSourceChange(e.target.value)}
             >
               <option value="">All</option>
-              {sourceOptions.map((s) => (
+              {options.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
@@ -193,11 +199,11 @@ export function Sidebar({
         />
       </div>
       {isSwitchingSource ? (
-        <div className="sidebar-loading-more" role="status" aria-live="polite">
+        // Hide the previous source's docs while the new ones load
+        <p className="sidebar-empty" role="status" aria-live="polite">
           Loading…
-        </div>
-      ) : null}
-      {visibleDocs.length === 0 ? (
+        </p>
+      ) : visibleDocs.length === 0 ? (
         <p className="sidebar-empty">
           {docs.length === 0
             ? "No documents found."
