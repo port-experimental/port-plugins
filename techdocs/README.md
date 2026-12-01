@@ -17,6 +17,7 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 - Sidebar navigation grouped by repository and folder path
 - Markdown rendering aligned with Port’s `MarkdownPreview` (`@uiw/react-md-editor`, GFM, raw HTML, Mermaid, task lists)
 - **Internal markdown links** — relative links between ingested `.md` files (e.g. `[guide](docs/guide.md)`, `[root](../README.md)`) open in the sidebar viewer instead of leaving the widget
+- **Confluence page links** — full Confluence page URLs open the matching doc in the viewer when it's loaded in the sidebar (see [Confluence links](#internal-and-external-markdown-links)); otherwise they open Confluence
 - **External links** — `https://`, `mailto:`, and similar URLs open via Port’s link bridge (`@port-labs/plugins-sdk` ≥ 0.1.1)
 - Copy file URL (GitHub) from the **View source** control in the header
 - Inherits Port's theme (light/dark mode) automatically
@@ -210,6 +211,14 @@ Other mocks: **Node Docs** (links into `apps/…` and `test/`), **Backend**, **t
 
 To test **entity-page filtering** locally, in [`src/hooks/usePostMessageData.ts`](src/hooks/usePostMessageData.ts) set `MOCK_ENTITY_ID` and `MOCK_ENTITY_BLUEPRINT` (for example `"mock-backend-service"` and `"service"` — only **Backend Docs** mock has a `service` relation).
 
+### Unit tests
+
+```bash
+npm test
+```
+
+Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts): relative GitHub links and Confluence page matching.
+
 To test inside Port: edit a custom widget → toggle **"Local development"** → the iframe loads `http://localhost:9000`.
 
 ## Project Structure
@@ -244,10 +253,12 @@ techdocs/
 │   │   ├── useDocs.ts               # Paginated tech doc loading
 │   │   └── useMediaQuery.ts
 │   └── utils/
-│       ├── internalDocLinks.ts      # Relative path resolution + doc lookup
+│       ├── internalDocLinks.ts      # Relative path resolution, Confluence site + page ID matching, doc lookup
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
 │       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
+├── test/
+│   └── internalDocLinks.test.ts  # Link resolution unit tests (`npm test`)
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
 ├── webpack.config.js             # Builds single self-contained HTML
