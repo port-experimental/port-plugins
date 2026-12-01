@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from "react";
 import type { TechDocEntity } from "../../types";
 import {
+  confluenceAbsoluteHref,
   isExternalHref,
   resolveInternalDocTarget,
   resolveInternalHrefSpec,
@@ -70,11 +71,13 @@ export function MarkdownLink({
     );
   }
 
-  const external = href && isExternalHref(href);
+  // Root-relative Confluence links become absolute so they open Confluence
+  const linkHref = confluenceAbsoluteHref(href, currentDoc);
+  const external = linkHref && isExternalHref(linkHref);
   return (
     <a
       {...rest}
-      href={href}
+      href={linkHref}
       className={className}
       {...(external
         ? { target: "_blank", rel: "noopener noreferrer" }
