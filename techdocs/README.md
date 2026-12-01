@@ -41,11 +41,14 @@ TechDocs resolves **relative** markdown links against the current document’s `
 | Same-page hash | `[Endpoints](#endpoints)` | Scrolls within the current doc (when a heading id exists) |
 | Cross-repo relative | `[Other](../README.md)` on repo B | Resolves within repo B only — not another repository’s docs |
 | External | `[Port](https://docs.port.io)` | Opens via Port’s iframe link bridge |
+| Full URL to another ingested doc | `[Data flow](https://<site>.atlassian.net/wiki/spaces/ENG/pages/5701633/Data+flow)` | Treated as external: opens the original page (Confluence, GitHub, …) in a new tab, not in the widget |
 
 **Requirements for internal links to work in production:**
 
 - The GitHub `file` mapping must ingest the target paths as `techDoc` entities (see [integration mapping](#2-configure-the-github-ocean-integration-mapping)); each entity needs a correct **`filePath`** property.
 - If the target is not in the sidebar yet, TechDocs looks it up on click via the same blueprint search API (`filePath` + repository). If no entity exists, the link does nothing (it does not open Port’s external link flow).
+
+**Confluence and other non-Git sources:** in-widget navigation is supported only for relative links between Git docs in the same repository. Confluence exports links between pages as full URLs, and they are ingested unchanged, so clicking one opens the page in Confluence in a new tab. The same applies to links between sources (e.g. a Confluence page linking to a GitHub file). Converting these links to relative paths would have to happen during ingestion and is not supported.
 
 Port’s plugin SDK intercepts ordinary `<a href>` clicks in the iframe. Internal targets are rendered as controls that do not trigger that bridge, so navigation stays inside TechDocs.
 
