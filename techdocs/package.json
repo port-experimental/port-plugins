@@ -1,6 +1,6 @@
 {
   "name": "port-techdocs-widget-plugin",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "TechDocs Viewer — Port custom widget for browsing repository documentation",
   "engines": {
@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "webpack --mode production",
-    "dev": "webpack serve --mode development"
+    "dev": "webpack serve --mode development",
+    "test": "node --experimental-strip-types --test \"test/*.test.ts\""
   },
   "dependencies": {
     "@mermaid-js/mermaid-zenuml": "^0.2.3",

@@ -3,7 +3,7 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.1-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
 ![TypeScript](https://img.shields.io/badge/typescript-5.7-blue)
@@ -17,6 +17,7 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 - Sidebar navigation grouped by repository and folder path
 - Markdown rendering aligned with Port’s `MarkdownPreview` (`@uiw/react-md-editor`, GFM, raw HTML, Mermaid, task lists)
 - **Internal markdown links** — relative links between ingested `.md` files (e.g. `[guide](docs/guide.md)`, `[root](../README.md)`) open in the sidebar viewer instead of leaving the widget
+- **Confluence page links** — full Confluence page URLs open the matching doc in the viewer when it's loaded in the sidebar (see [Confluence links](#internal-and-external-markdown-links)); otherwise they open Confluence
 - **External links** — `https://`, `mailto:`, and similar URLs open via Port’s link bridge (`@port-labs/plugins-sdk` ≥ 0.1.1)
 - Copy file URL (GitHub) from the **View source** control in the header
 - Inherits Port's theme (light/dark mode) automatically
@@ -41,14 +42,22 @@ TechDocs resolves **relative** markdown links against the current document’s `
 | Same-page hash | `[Endpoints](#endpoints)` | Scrolls within the current doc (when a heading id exists) |
 | Cross-repo relative | `[Other](../README.md)` on repo B | Resolves within repo B only — not another repository’s docs |
 | External | `[Port](https://docs.port.io)` | Opens via Port’s iframe link bridge |
-| Full URL to another ingested doc | `[Data flow](https://<site>.atlassian.net/wiki/spaces/ENG/pages/5701633/Data+flow)` | Treated as external: opens the original page (Confluence, GitHub, …) in a new tab, not in the widget |
+| Confluence page URL | `[Data flow](https://<site>.atlassian.net/wiki/spaces/ENG/pages/5701633/Data+flow)` | Opens the matching Confluence doc in the viewer when it's loaded in the sidebar; otherwise opens Confluence in a new tab |
+| Full GitHub URL | `[Guide](https://github.com/org/repo/blob/main/docs/guide.md)` | Treated as external: opens GitHub in a new tab |
 
 **Requirements for internal links to work in production:**
 
 - The GitHub `file` mapping must ingest the target paths as `techDoc` entities (see [integration mapping](#2-configure-the-github-ocean-integration-mapping)); each entity needs a correct **`filePath`** property.
 - If the target is not in the sidebar yet, TechDocs looks it up on click via the same blueprint search API (`filePath` + repository). If no entity exists, the link does nothing (it does not open Port’s external link flow).
 
-**Confluence and other non-Git sources:** in-widget navigation is supported only for relative links between Git docs in the same repository. Confluence exports links between pages as full URLs, and they are ingested unchanged, so clicking one opens the page in Confluence in a new tab. The same applies to links between sources (e.g. a Confluence page linking to a GitHub file). Converting these links to relative paths would have to happen during ingestion and is not supported.
+**Confluence links:** Confluence exports links between pages as full URLs. TechDocs matches the page ID in the link (`…/spaces/<KEY>/pages/<id>/…`, or `…/pages/viewpage.action?pageId=<id>`) and the Confluence site against the **`url`** of loaded tech docs, so a link from any doc (Confluence or GitHub) to an ingested Confluence page opens in the viewer. Both Confluence Cloud (`/wiki/…`) and Data Center URLs are recognised, and root-relative links inside a Confluence doc (`/wiki/spaces/…`) are resolved against that doc's site. This needs each Confluence doc's `url` to be its page URL.
+
+The link stays external (opens Confluence in a new tab) when:
+
+- the target page isn't loaded in the sidebar yet (scroll to load more), or the selected **Source** excludes it
+- it's a Confluence short link (`/wiki/x/…`) or points to another Confluence site
+
+Links with an anchor (`#Section`) open the page at the top, since Confluence anchors don't match the viewer's heading ids. Full GitHub URLs, and links from a Confluence page to a GitHub file, still open externally.
 
 Port’s plugin SDK intercepts ordinary `<a href>` clicks in the iframe. Internal targets are rendered as controls that do not trigger that bridge, so navigation stays inside TechDocs.
 
@@ -202,6 +211,14 @@ Other mocks: **Node Docs** (links into `apps/…` and `test/`), **Backend**, **t
 
 To test **entity-page filtering** locally, in [`src/hooks/usePostMessageData.ts`](src/hooks/usePostMessageData.ts) set `MOCK_ENTITY_ID` and `MOCK_ENTITY_BLUEPRINT` (for example `"mock-backend-service"` and `"service"` — only **Backend Docs** mock has a `service` relation).
 
+### Unit tests
+
+```bash
+npm test
+```
+
+Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts): relative GitHub links and Confluence page matching.
+
 To test inside Port: edit a custom widget → toggle **"Local development"** → the iframe loads `http://localhost:9000`.
 
 ## Project Structure
@@ -236,10 +253,12 @@ techdocs/
 │   │   ├── useDocs.ts               # Paginated tech doc loading
 │   │   └── useMediaQuery.ts
 │   └── utils/
-│       ├── internalDocLinks.ts      # Relative path resolution + doc lookup
+│       ├── internalDocLinks.ts      # Relative path resolution, Confluence site + page ID matching, doc lookup
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
 │       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
+├── test/
+│   └── internalDocLinks.test.ts  # Link resolution unit tests (`npm test`)
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
 ├── webpack.config.js             # Builds single self-contained HTML

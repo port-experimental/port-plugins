@@ -58,11 +58,76 @@ export function resolveRepoRelativePath(
   return normalizeRepoPath(combined);
 }
 
+/**
+ * Confluence page reference in a URL: `<host>` plus page ID, from
+ * `.../spaces/<KEY>/pages/<id>/...` or `.../pages/viewpage.action?pageId=<id>`.
+ * Covers Cloud (`/wiki/...`) and Data Center (no `/wiki`, optional context
+ * path). `base` resolves root-relative links (`/wiki/...`) against the site
+ * of the doc they appear in.
+ * Returns `null` for anything else (including short links `/wiki/x/...`).
+ */
+export function confluencePageRef(
+  url: string | undefined,
+  base?: string
+): { host: string; pageId: string } | null {
+  if (!url?.trim()) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim(), base);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(parsed.protocol)) return null;
+  const fromPath = parsed.pathname.match(/\/spaces\/[^/]+\/pages\/(\d+)(?:\/|$)/);
+  const fromQuery =
+    /\/pages\/viewpage\.action$/.test(parsed.pathname)
+      ? parsed.searchParams.get("pageId")
+      : null;
+  const pageId = fromPath?.[1] ?? (fromQuery && /^\d+$/.test(fromQuery) ? fromQuery : null);
+  if (!pageId) return null;
+  return { host: parsed.host.toLowerCase(), pageId };
+}
+
+/**
+ * Root-relative link (`/wiki/...`) in a Confluence doc, made absolute against
+ * that doc's Confluence site so it opens Confluence instead of a path inside
+ * the widget's iframe. Any other href is returned unchanged.
+ */
+export function confluenceAbsoluteHref(
+  href: string | undefined,
+  currentDoc: TechDocEntity
+): string | undefined {
+  const trimmed = href?.trim();
+  if (!trimmed || !trimmed.startsWith("/") || trimmed.startsWith("//")) return href;
+  const currentUrl =
+    typeof currentDoc.properties.url === "string" ? currentDoc.properties.url : "";
+  if (!confluencePageRef(currentUrl)) return href;
+  try {
+    return new URL(trimmed, currentUrl).toString();
+  } catch {
+    return href;
+  }
+}
+
+function confluenceKey(host: string, pageId: string): string {
+  return `confluence\0${host}\0${pageId}`;
+}
+
+/**
+ * Lookup of loaded docs for in-widget links: repo + `filePath` for relative
+ * links, plus Confluence host + page ID (from each doc's `url`) for full
+ * Confluence page links.
+ */
 export function buildDocPathIndex(
   docs: TechDocEntity[]
 ): Map<string, string> {
   const index = new Map<string, string>();
   for (const doc of docs) {
+    const page = confluencePageRef(
+      typeof doc.properties.url === "string" ? doc.properties.url : undefined
+    );
+    if (page) index.set(confluenceKey(page.host, page.pageId), doc.identifier);
+
     const repo = doc.relations.repository;
     const filePath = doc.properties.filePath?.trim();
     if (!repo || !filePath) continue;
@@ -133,6 +198,23 @@ export function resolveInternalDocTarget(
   currentDoc: TechDocEntity,
   docPathIndex: Map<string, string>
 ): InternalDocTarget | null {
+  // Confluence page link: open in the widget only if that page is loaded;
+  // otherwise return null so it stays an ordinary external link.
+  // Root-relative links (`/wiki/...`) resolve against the current doc's
+  // Confluence site; other relative links keep the repo-relative handling.
+  const currentUrl =
+    typeof currentDoc.properties.url === "string" ? currentDoc.properties.url : "";
+  const base =
+    href?.trim().startsWith("/") && confluencePageRef(currentUrl)
+      ? currentUrl
+      : undefined;
+  const page = confluencePageRef(href, base);
+  if (page) {
+    const docId = docPathIndex.get(confluenceKey(page.host, page.pageId));
+    // Confluence anchors don't match the widget's heading ids, so open at the top
+    return docId ? { kind: "doc", docId, hash: null } : null;
+  }
+
   const spec = resolveInternalHrefSpec(href, currentDoc);
   if (!spec) return null;
   if (spec.kind === "hash") return spec;
