@@ -22,6 +22,7 @@ import {
 } from "./utils/internalDocLinks";
 import { LoadingDocsView } from "./components/DocViewer/LoadingDocsView";
 import { ErrorDocView } from "./components/DocViewer/ErrorDocView";
+import { portAppOrigin, techDocEntityUrl } from "./utils/docLink";
 import {
   matchesSourceFilter,
   readSelectedSource,
@@ -206,6 +207,15 @@ export function App() {
     [docs, activeDocId]
   );
 
+  // Link to the open doc's entity page in Port, for the Copy link button
+  const shareUrl = useMemo(() => {
+    if (!activeDoc) return null;
+    const origin = portAppOrigin(portApiBaseUrl, document.referrer);
+    return origin
+      ? techDocEntityUrl(origin, config.techDocBlueprint, activeDoc.identifier)
+      : null;
+  }, [activeDoc, portApiBaseUrl, config.techDocBlueprint]);
+
   if (!portApiBaseUrl || !portToken) {
     return (
       <div className="shell">
@@ -312,6 +322,7 @@ export function App() {
         docs={docs}
         resolveLinkTarget={resolveLinkTarget}
         onSelectDoc={handleSelectDoc}
+        shareUrl={shareUrl}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
-![Version](https://img.shields.io/badge/version-0.4.1-blue)
+![Version](https://img.shields.io/badge/version-0.4.3-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
 ![TypeScript](https://img.shields.io/badge/typescript-5.7-blue)
@@ -19,7 +19,8 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 - **Internal markdown links** — relative links between ingested `.md` files (e.g. `[guide](docs/guide.md)`, `[root](../README.md)`) open in the sidebar viewer instead of leaving the widget
 - **Confluence page links** — full Confluence page URLs open the matching doc in the viewer when it's loaded in the sidebar (see [Confluence links](#internal-and-external-markdown-links)); otherwise they open Confluence
 - **External links** — `https://`, `mailto:`, and similar URLs open via Port’s link bridge (`@port-labs/plugins-sdk` ≥ 0.1.1)
-- Copy file URL (GitHub) from the **View source** control in the header
+- **View source** in the doc header opens the original file or page (GitHub, Confluence, …) in a new tab
+- **Copy link** (next to **View source**) copies a shareable URL to the open doc's entity page in Port, e.g. `https://app.port.io/techDocEntity?identifier=<doc>`. Port shows the doc's markdown there and applies the viewer's permissions. If the browser blocks clipboard access in the iframe, the link is shown in a field to copy by hand. (Links can't reopen a dashboard with a doc selected in the widget: Port doesn't pass the page URL or its query string to plugins.)
 - Inherits Port's theme (light/dark mode) automatically
 - Configurable blueprint identifiers via widget parameters
 - **Source dropdown** — show docs from all sources or just one (e.g. `github`, `confluence`), based on the tech doc `source` property
@@ -217,7 +218,7 @@ To test **entity-page filtering** locally, in [`src/hooks/usePostMessageData.ts`
 npm test
 ```
 
-Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts): relative GitHub links and Confluence page matching.
+Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts) (relative GitHub links and Confluence page matching) and the **Copy link** URL in [`docLink.ts`](src/utils/docLink.ts).
 
 To test inside Port: edit a custom widget → toggle **"Local development"** → the iframe loads `http://localhost:9000`.
 
@@ -254,11 +255,14 @@ techdocs/
 │   │   └── useMediaQuery.ts
 │   └── utils/
 │       ├── internalDocLinks.ts      # Relative path resolution, Confluence site + page ID matching, doc lookup
+│       ├── docLink.ts               # Port app origin + techDoc entity page URL for Copy link
+│       ├── clipboard.ts             # Clipboard copy with an iframe-safe fallback
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
 │       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
 ├── test/
-│   └── internalDocLinks.test.ts  # Link resolution unit tests (`npm test`)
+│   ├── internalDocLinks.test.ts  # Link resolution unit tests (`npm test`)
+│   └── docLink.test.ts           # Copy link URL unit tests
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
 ├── webpack.config.js             # Builds single self-contained HTML
