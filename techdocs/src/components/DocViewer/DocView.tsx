@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { TechDocEntity } from "../../types";
 import { pickLastUpdatedRaw } from "../../utils/techDocProperties";
+import { copyText } from "../../utils/clipboard";
 import {
   buildDocPathIndex,
   type InternalDocTarget,
@@ -16,6 +17,90 @@ interface DocViewerProps {
     currentDoc: TechDocEntity
   ) => Promise<InternalDocTarget | null>;
   onSelectDoc: (docId: string) => void;
+  /** Link to share for the open doc (its Port entity page), or null if unknown. */
+  shareUrl?: string | null;
+}
+
+type CopyState = "idle" | "copied" | "failed";
+
+/** "Copy link" button that copies `url`; shows it for manual copy if the clipboard is blocked. */
+function CopyLinkButton({ url }: { url: string }) {
+  const [state, setState] = useState<CopyState>("idle");
+
+  // A different doc resets the button
+  useEffect(() => setState("idle"), [url]);
+
+  useEffect(() => {
+    if (state !== "copied") return;
+    const timer = setTimeout(() => setState("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [state]);
+
+  const handleClick = async () => {
+    setState((await copyText(url)) ? "copied" : "failed");
+  };
+
+  const copied = state === "copied";
+  return (
+    <>
+      <button
+        type="button"
+        className="doc-source-file-link doc-copy-link"
+        onClick={() => void handleClick()}
+        title={copied ? "Link copied" : "Copy link to this doc"}
+        aria-label="Copy link to this doc"
+      >
+        <span className="doc-source-file-cta">
+          {copied ? "Copied" : "Copy link"}
+        </span>
+        {copied ? (
+          <svg
+            className="doc-source-file-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        ) : (
+          <svg
+            className="doc-source-file-icon"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+          </svg>
+        )}
+      </button>
+      <span className="visually-hidden" role="status" aria-live="polite">
+        {copied ? "Link copied" : ""}
+      </span>
+      {state === "failed" ? (
+        <input
+          className="doc-copy-link-fallback"
+          readOnly
+          value={url}
+          aria-label="Link to this doc. Copy it manually."
+          autoFocus
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      ) : null}
+    </>
+  );
 }
 
 function formatDisplayDate(iso: string): string {
@@ -42,6 +127,7 @@ export function DocViewer({
   docs,
   resolveLinkTarget,
   onSelectDoc,
+  shareUrl,
 }: DocViewerProps) {
   if (!doc) {
     return (
@@ -62,6 +148,7 @@ export function DocViewer({
       docs={docs}
       resolveLinkTarget={resolveLinkTarget}
       onSelectDoc={onSelectDoc}
+      shareUrl={shareUrl}
     />
   );
 }
@@ -71,6 +158,7 @@ function DocViewerContent({
   docs,
   resolveLinkTarget,
   onSelectDoc,
+  shareUrl,
 }: {
   doc: TechDocEntity;
   docs: TechDocEntity[];
@@ -78,6 +166,7 @@ function DocViewerContent({
     href: string | undefined,
     currentDoc: TechDocEntity
   ) => Promise<InternalDocTarget | null>;
+  shareUrl?: string | null;
   onSelectDoc: (docId: string) => void;
 }) {
   const pendingScrollRef = useRef<PendingDocScroll | null>(null);
@@ -147,6 +236,7 @@ function DocViewerContent({
                     ) : null}
                   </div>
                   <div className="doc-header-row-end">
+                    {shareUrl ? <CopyLinkButton url={shareUrl} /> : null}
                     {url ? (
                       <a
                         href={url}
