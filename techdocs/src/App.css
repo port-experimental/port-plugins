@@ -713,7 +713,40 @@ body {
   flex-shrink: 0;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Copy link: same look as the View source control, as a button */
+.doc-copy-link {
+  cursor: pointer;
+}
+
+/* Shown when the clipboard is blocked, so the link can be copied by hand */
+.doc-copy-link-fallback {
+  flex-basis: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (max-width: 560px) {
