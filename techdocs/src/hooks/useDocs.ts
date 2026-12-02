@@ -121,6 +121,8 @@ export function useDocs(config: PluginConfig) {
         isFetchingMoreDocs: activeQuery.isFetchingNextPage,
         isSwitchingSource: activeQuery.isPlaceholderData,
         sourceOptions,
+        /** True on an entity page (docs scoped to that entity), false on dashboards. */
+        isEntityPage,
         /**
          * True only once the full source list loaded. Stays false if that request
          * fails, so a saved source isn't reset to All based on partial options.

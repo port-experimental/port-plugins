@@ -92,6 +92,7 @@ export function App() {
     isSwitchingSource,
     sourceOptions,
     sourceOptionsReady,
+    isEntityPage,
   } = useDocs(config);
 
   // A saved source that no longer exists falls back to All
@@ -279,6 +280,7 @@ export function App() {
               selectedSource={selectedSource}
               onSourceChange={handleSourceChange}
               isSwitchingSource={isSwitchingSource}
+              collapseFolders={!isEntityPage}
             />
           </div>
         </div>
@@ -299,6 +301,7 @@ export function App() {
               selectedSource={selectedSource}
               onSourceChange={handleSourceChange}
               isSwitchingSource={isSwitchingSource}
+              collapseFolders={!isEntityPage}
             />
           </div>
           <ColumnResizeHandle
