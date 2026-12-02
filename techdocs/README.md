@@ -3,7 +3,7 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
-![Version](https://img.shields.io/badge/version-0.4.1-blue)
+![Version](https://img.shields.io/badge/version-0.4.2-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
 ![TypeScript](https://img.shields.io/badge/typescript-5.7-blue)
@@ -14,7 +14,7 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 
 ## Features
 
-- Sidebar navigation grouped by repository and folder path
+- Sidebar navigation grouped by repository and folder path; on dashboards folders start collapsed, on entity pages they start expanded
 - Markdown rendering aligned with Port’s `MarkdownPreview` (`@uiw/react-md-editor`, GFM, raw HTML, Mermaid, task lists)
 - **Internal markdown links** — relative links between ingested `.md` files (e.g. `[guide](docs/guide.md)`, `[root](../README.md)`) open in the sidebar viewer instead of leaving the widget
 - **Confluence page links** — full Confluence page URLs open the matching doc in the viewer when it's loaded in the sidebar (see [Confluence links](#internal-and-external-markdown-links)); otherwise they open Confluence
@@ -177,7 +177,7 @@ The top of the sidebar has two controls for viewers:
 
 ### Entity page behaviour
 
-When the widget runs on an **entity page** (Port sends `PLUGIN_DATA.entity` with blueprint and identifier), the sidebar lists only **tech docs related to that host entity**. On **dashboards** (no host entity), it loads all ingested tech docs as before.
+When the widget runs on an **entity page** (Port sends `PLUGIN_DATA.entity` with blueprint and identifier), the sidebar lists only **tech docs related to that host entity**, with every folder expanded. On **dashboards** (no host entity), it loads all ingested tech docs, and folders start **collapsed** because the list usually spans many repositories and folders; repository names and top-level docs stay visible. Folders open automatically while you search, and the folder holding the selected doc opens when you navigate to it (for example through an internal link).
 
 Related docs are resolved with [`POST /v1/blueprints/{techDocBlueprint}/entities/search`](https://docs.port.io/api-reference/search-entities) using **`relatedTo`** from the host entity on the tech doc blueprint.
 

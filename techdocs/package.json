@@ -1,6 +1,6 @@
 {
   "name": "port-techdocs-widget-plugin",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "TechDocs Viewer — Port custom widget for browsing repository documentation",
   "engines": {
