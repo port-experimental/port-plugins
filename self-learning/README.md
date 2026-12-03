@@ -49,7 +49,7 @@ The guide adds a **Lessons** tab to the blueprint lessons attach to, so people s
 
 ### Self Learning set up in your organization
 
-Apply the guide **[Set up self-learning agents with lessons](https://docs.port.io/guides/all/set-up-self-learning-agents)** first, in Port AI. It creates the blueprints, workflows, policy and install record this page reads, and it adds at least one source.
+Apply the guide **[Set up self-learning agents with lessons](https://docs.port.io/guides/all/set-up-self-learning-agents)** in Port AI. It installs this plugin from the Plugins Library when it is missing (`install_library_plugin`, `pluginName` `self-learning`), creates the blueprints, workflows, policy and install record this page reads, and adds at least one source.
 
 Until the guide has finished (its install record `lessons_install/default` has `setup_complete: true`), the page shows only **"Self Learning is not set up in this organization"** and a link to the guide. It never creates or repairs the setup itself.
 
@@ -64,15 +64,17 @@ This plugin has no parameters. `upload-params.json` is `{}`: the page finds the 
 
 ## Setup
 
-The guide's step **"Add the Self Learning admin page"** does all of this for you in Port AI and records the plugin and the page in the install record, so that removing Self Learning later also removes them. Use the steps below only if you add the page yourself.
+The guide's step **"Add the Self Learning admin page"** adds the page for you in Port AI. Only the page is recorded in the install record and removed with Self Learning: the plugin is not recorded and the guide never removes it (remove it in **Settings**, then **Plugins**). Use the steps below only if you add the page yourself.
 
 ### Install from the Plugins Library
 
-Once this plugin is in the Port Plugins Library, install it with identifier `self-learning`. In Port AI with the Port MCP, ask it to install the `self-learning` library plugin (tool `install_library_plugin`).
+Install this plugin with identifier `self-learning`. In Port AI with the Port MCP, ask it to install the `self-learning` library plugin (tool `install_library_plugin`).
 
 ### Upload
 
-Before the plugin is in the library, upload this folder's build with the CLI:
+Upload a build yourself (development).
+
+To test a change, upload this folder's build with the CLI:
 
 ```bash
 port-plugins upload \
@@ -84,7 +86,7 @@ port-plugins upload \
   --upsert
 ```
 
-Keep the identifier `self-learning`: the guide's collision check and removal look for the plugin by that name. See [@port-labs/port-plugins-cli](https://www.npmjs.com/package/@port-labs/port-plugins-cli) for CLI install and credential setup (tokens vs client credentials, region).
+Keep the identifier `self-learning`: the guide and the page look for the plugin by that name. See [@port-labs/port-plugins-cli](https://www.npmjs.com/package/@port-labs/port-plugins-cli) for CLI install and credential setup (tokens vs client credentials, region).
 
 `dist/index.html` is prebuilt and committed (see [Maintainers: rebuilding the page](#maintainers-rebuilding-the-page)), so `npm run build` here only prints a note.
 
@@ -166,5 +168,5 @@ Each source runs through its own pipeline workflow, `lessons_pipeline_<source bl
 | Approve or Reject missing on a lesson | You are not in the entity's first owner team, or the entity has no owner team ("Admin decides") | Ask a member of that team or an Admin. |
 | "The backfill worker (lessons_backfill) is missing" on Run on past items | An older install without the backfill workflow | Re-apply the guide. |
 | "Your session has expired. Refresh the page." | The Port session token expired | Reload the page. |
-| Re-applying the guide stops at the collision check on `self-learning` or `self_learning_admin` | The plugin or page was added by hand, so the install record does not list them | Delete the hand-made page and plugin, then let the guide's admin page step create them. |
+| Re-applying the guide stops at the collision check on `self_learning_admin` | The page was added by hand, so the install record does not list it | Delete the hand-made page, then let the guide's admin page step create it. |
 | Blank widget | The page is not the `self-learning` plugin, or an old upload | Re-upload `dist/index.html` with the command above and reload. |
