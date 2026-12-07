@@ -1,5 +1,5 @@
 const HtmlWebpackPlugin = require("html-webpack-plugin");
-const InlineChunkHtmlPlugin = require("react-dev-utils/InlineChunkHtmlPlugin");
+const HtmlInlineScriptPlugin = require("html-inline-script-webpack-plugin");
 const TerserPlugin = require("terser-webpack-plugin");
 const webpack = require("webpack");
 const path = require("path");
@@ -76,7 +76,7 @@ module.exports = (env, argv) => ({
       cache: false,
       inject: "body",
     }),
-    new InlineChunkHtmlPlugin(HtmlWebpackPlugin, [/ui/]),
+    new HtmlInlineScriptPlugin({ scriptMatchPattern: [/ui/] }),
   ],
 
   devServer: {
