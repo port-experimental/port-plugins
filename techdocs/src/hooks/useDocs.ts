@@ -1,8 +1,14 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { fetchTechDocSources, fetchTechDocsPage } from "../api/fetchDocs";
+import {
+  fetchTechDocSources,
+  fetchTechDocsByIdentifiers,
+  fetchTechDocsPage,
+} from "../api/fetchDocs";
+import { resolveNavigation, type NavigationHost } from "../api/fetchNavigation";
 import { sourceOf } from "../utils/sourceFilter";
-import type { PluginConfig, TechDocEntity } from "../types";
+import { collectMappedDocIds } from "../utils/navigation";
+import type { NavigationMap, PluginConfig, TechDocEntity } from "../types";
 import { usePostMessageData } from "./usePostMessageData";
 import { fetchTechDocsRelatedToEntityPage } from "../api/fetchRelatedTechDocSearch";
 
@@ -17,6 +23,49 @@ export function useDocs(config: PluginConfig) {
         () => !!entityBlueprintId && !!entityIdentifier,
         [entityBlueprintId, entityIdentifier]
     );
+
+    const host: NavigationHost | null =
+        isEntityPage && entityBlueprintId && entityIdentifier
+            ? {
+                  blueprint: entityBlueprintId,
+                  identifier: entityIdentifier,
+                  direction: config.relatedToDirection,
+              }
+            : null;
+
+    // A missing or unreadable map is not an error: the widget falls back to the file tree
+    const navigationQuery = useQuery({
+        queryKey: [
+            "techDocNavigation",
+            config.navigationBlueprint,
+            config.navigationIdentifier,
+            host?.blueprint,
+            host?.identifier,
+            host?.direction,
+        ],
+        queryFn: async (): Promise<NavigationMap | null> => {
+            try {
+                return await resolveNavigation(
+                    portApiBaseUrl!,
+                    portToken!,
+                    config.navigationBlueprint,
+                    config.navigationIdentifier,
+                    host
+                );
+            } catch (err) {
+                console.warn("TechDocs navigation map could not be loaded", err);
+                return null;
+            }
+        },
+        enabled: !!portToken && !!portApiBaseUrl,
+        staleTime: 5 * 60 * 1000,
+    });
+    const navigation = navigationQuery.data ?? null;
+    const usingMap = navigation !== null;
+
+    // With a map the widget shows only what the map names, so the catalog scan is
+    // skipped; it runs once the lookup has settled without finding a map
+    const scanEnabled = navigationQuery.isFetched && !usingMap;
 
     const docsQuery = useInfiniteQuery({
         queryKey: [
@@ -36,7 +85,7 @@ export function useDocs(config: PluginConfig) {
             ),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.next ?? undefined,
-        enabled: !isEntityPage && !!portToken && !!portApiBaseUrl,
+        enabled: !isEntityPage && scanEnabled && !!portToken && !!portApiBaseUrl,
         staleTime: 5 * 60 * 1000,
         // Keep showing the current list while another source loads
         placeholderData: keepPreviousData,
@@ -68,7 +117,7 @@ export function useDocs(config: PluginConfig) {
             ),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.next ?? undefined,
-        enabled: isEntityPage && !!portToken && !!portApiBaseUrl,
+        enabled: isEntityPage && scanEnabled && !!portToken && !!portApiBaseUrl,
         staleTime: 5 * 60 * 1000,
         placeholderData: keepPreviousData,
     });
@@ -84,9 +133,37 @@ export function useDocs(config: PluginConfig) {
         retry: false,
     });
 
+    const mappedIds = useMemo(
+        () => (navigation ? [...collectMappedDocIds(navigation.items)].sort() : []),
+        [navigation]
+    );
+
+    // Docs the map names are loaded by identifier, so they don't depend on the paged scan
+    const mappedDocsQuery = useQuery({
+        queryKey: [
+            "techDocsByIdentifiers",
+            config.techDocBlueprint,
+            config.techdocsSourceBlueprint,
+            config.sources,
+            mappedIds,
+        ],
+        queryFn: () =>
+            fetchTechDocsByIdentifiers(
+                portApiBaseUrl!,
+                portToken!,
+                config.techDocBlueprint,
+                config.techdocsSourceBlueprint,
+                mappedIds,
+                config.sources
+            ),
+        enabled: mappedIds.length > 0 && !!portToken && !!portApiBaseUrl,
+        staleTime: 5 * 60 * 1000,
+        placeholderData: keepPreviousData,
+    });
+
     const activeQuery = isEntityPage ? relatedDocsQuery : docsQuery;
 
-    const docs = useMemo(() => {
+    const pagedDocs = useMemo(() => {
         const pages = activeQuery.data?.pages ?? [];
         const seen = new Set<string>();
         const out: TechDocEntity[] = [];
@@ -101,6 +178,11 @@ export function useDocs(config: PluginConfig) {
         return out;
     }, [activeQuery.data]);
 
+    const docs = useMemo(
+        () => (usingMap ? (mappedDocsQuery.data ?? []) : pagedDocs),
+        [usingMap, mappedDocsQuery.data, pagedDocs]
+    );
+
     // Union with sources on loaded docs, so the dropdown still works if the
     // sources request fails
     const sourceOptions = useMemo(() => {
@@ -114,12 +196,17 @@ export function useDocs(config: PluginConfig) {
 
     return {
         docs,
-        isLoading: activeQuery.isLoading,
-        error: activeQuery.error,
+        navigation,
+        isLoading:
+            navigationQuery.isLoading ||
+            (usingMap ? mappedDocsQuery.isLoading : activeQuery.isLoading),
+        error: usingMap ? mappedDocsQuery.error : activeQuery.error,
         fetchMoreDocs: activeQuery.fetchNextPage,
-        hasMoreDocs: Boolean(activeQuery.hasNextPage),
-        isFetchingMoreDocs: activeQuery.isFetchingNextPage,
-        isSwitchingSource: activeQuery.isPlaceholderData,
+        hasMoreDocs: !usingMap && Boolean(activeQuery.hasNextPage),
+        isFetchingMoreDocs: !usingMap && activeQuery.isFetchingNextPage,
+        isSwitchingSource: usingMap
+            ? mappedDocsQuery.isPlaceholderData
+            : activeQuery.isPlaceholderData,
         sourceOptions,
         /**
          * True only once the full source list loaded. Stays false if that request

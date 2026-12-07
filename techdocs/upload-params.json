@@ -8,5 +8,15 @@
     "type": "blueprint",
     "isRequired": false,
     "label": "Tech Doc related blueprint"
+  },
+  "techDocNavigationBlueprint": {
+    "type": "blueprint",
+    "isRequired": false,
+    "label": "Navigation blueprint"
+  },
+  "navigationIdentifier": {
+    "type": "string",
+    "isRequired": false,
+    "label": "Navigation map identifier"
   }
 }

@@ -154,3 +154,30 @@ This repo is **FlameBot**, not **Node**. A link like [Node root README](../READM
     relations: { repository: "FlameBot" },
   },
 ];
+
+/** Dev mock only: show the sample map instead of the file tree. */
+export const MOCK_NAVIGATION_ENABLED = true;
+
+/** Raw `navigation` property of a techDocNavigation entity, as Port returns it. */
+export const MOCK_NAVIGATION_PROPERTY: unknown = {
+  title: "Node handbook (mock)",
+  items: [
+    { title: "Start here", doc: "Node-README-md" },
+    {
+      title: "Applications",
+      items: [
+        { title: "Frontend", doc: "Node-apps-Frontend-README-md" },
+        { title: "Backend", doc: "Node-apps-Backend-README-md" },
+      ],
+    },
+    {
+      title: "Reference",
+      items: [
+        { title: "Hello", doc: "Node-hello-md" },
+        { title: "Test README", doc: "Node-test-README2-md" },
+        { title: "Removed doc", doc: "deleted-doc" },
+      ],
+    },
+    { title: "Project site", url: "https://nodejs.org" },
+  ],
+};

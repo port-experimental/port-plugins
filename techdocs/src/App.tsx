@@ -51,9 +51,18 @@ function configFromParams(params: Params, selectedSource: string): PluginConfig 
     params["techdocsSourceBlueprint"]?.value,
     "githubRepository"
   );
+  const navigationBlueprint = blueprintParamValue(
+    params["techDocNavigationBlueprint"]?.value,
+    "techDocNavigation"
+  );
+  const rawNavigationIdentifier = params["navigationIdentifier"]?.value;
+  const navigationIdentifier =
+    typeof rawNavigationIdentifier === "string" ? rawNavigationIdentifier.trim() : "";
   return {
     techDocBlueprint,
     techdocsSourceBlueprint,
+    navigationBlueprint,
+    navigationIdentifier,
     relatedToDirection: "downstream",
     sources: selectedSource ? [selectedSource] : [],
   };
@@ -84,6 +93,7 @@ export function App() {
   const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
   const {
     docs: loadedDocs,
+    navigation,
     isLoading,
     error,
     fetchMoreDocs,
@@ -270,6 +280,7 @@ export function App() {
             </div>
             <Sidebar
               docs={docs}
+              navigation={navigation}
               activeDocId={activeDocId}
               onSelect={handleSelectDoc}
               hasMoreDocs={hasMoreDocs}
@@ -290,6 +301,7 @@ export function App() {
           >
             <Sidebar
               docs={docs}
+              navigation={navigation}
               activeDocId={activeDocId}
               onSelect={handleSelectDoc}
               hasMoreDocs={hasMoreDocs}

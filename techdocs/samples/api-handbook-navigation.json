@@ -1,0 +1,70 @@
+{
+  "title": "API Engineering Handbook",
+  "items": [
+    { "title": "Introduction", "doc": "api-handbook-introduction" },
+    {
+      "title": "Onboarding",
+      "items": [
+        { "title": "Your first week", "doc": "api-handbook-onboarding-first-week" },
+        { "title": "Access and tooling", "doc": "api-handbook-onboarding-access-and-tooling" },
+        { "title": "Who to ask", "doc": "api-handbook-onboarding-who-to-ask" }
+      ]
+    },
+    { "title": "Changelog", "doc": "api-handbook-changelog" },
+    { "title": "Technology Radar", "doc": "api-handbook-technology-radar" },
+    { "title": "SDLC Overview", "doc": "api-handbook-sdlc-overview" },
+    {
+      "title": "Plan",
+      "items": [
+        { "title": "Discovery and scoping", "doc": "api-handbook-plan-discovery-and-scoping" },
+        { "title": "Estimation", "doc": "api-handbook-plan-estimation" },
+        { "title": "Roadmap reviews", "doc": "api-handbook-plan-roadmap-reviews" }
+      ]
+    },
+    {
+      "title": "Principles",
+      "items": [
+        { "title": "API design", "doc": "api-handbook-principles-api-design" },
+        { "title": "Security", "doc": "api-handbook-principles-security" },
+        { "title": "Reliability", "doc": "api-handbook-principles-reliability" }
+      ]
+    },
+    {
+      "title": "Patterns",
+      "items": [
+        { "title": "Pagination", "doc": "api-handbook-patterns-pagination" },
+        { "title": "Error handling", "doc": "api-handbook-patterns-error-handling" },
+        { "title": "Idempotency", "doc": "api-handbook-patterns-idempotency" },
+        { "title": "Versioning", "doc": "api-handbook-patterns-versioning" }
+      ]
+    },
+    {
+      "title": "Design",
+      "items": [
+        { "title": "Resource modelling", "doc": "api-handbook-design-resource-modelling" },
+        { "title": "Naming conventions", "doc": "api-handbook-design-naming-conventions" },
+        { "title": "OpenAPI specifications", "doc": "api-handbook-design-openapi-specifications" },
+        { "title": "Design review", "doc": "api-handbook-design-review" },
+        { "title": "OpenAPI specification (external)", "url": "https://spec.openapis.org/oas/latest.html" }
+      ]
+    },
+    {
+      "title": "Develop",
+      "items": [
+        { "title": "Code & Integrate", "doc": "api-handbook-develop-code-and-integrate" },
+        { "title": "Continuous Integration", "doc": "api-handbook-develop-continuous-integration" },
+        { "title": "Coding Standards", "doc": "api-handbook-develop-coding-standards" },
+        { "title": "Code Review", "doc": "api-handbook-develop-code-review" },
+        { "title": "Documentation", "doc": "api-handbook-develop-documentation" },
+        { "title": "Testing APIs", "doc": "api-handbook-develop-testing-apis" }
+      ]
+    },
+    {
+      "title": "Operate",
+      "items": [
+        { "title": "Observability and SLOs", "doc": "api-handbook-operate-observability-and-slos" },
+        { "title": "Incident response", "doc": "api-handbook-operate-incident-response" }
+      ]
+    }
+  ]
+}

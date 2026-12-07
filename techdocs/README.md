@@ -3,6 +3,8 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
+> Imported from [`port-experimental/port-plugins/techdocs`](https://github.com/port-experimental/port-plugins/tree/main/techdocs) (Apache-2.0, upstream commit `0f7b8db`) as the starting point for enhancements.
+
 ![Version](https://img.shields.io/badge/version-0.4.1-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
@@ -192,6 +194,36 @@ Configured via `upload-params.json`:
 |-----------------|---------------|------|----------|---------|-------------|
 | Tech Doc blueprint | `techDocBlueprint` | blueprint | No | `techDoc` | Blueprint for documentation entities |
 | Tech Doc related blueprint | `techdocsSourceBlueprint` | blueprint | No | `githubRepository` | Blueprint for related repository entities (sidebar grouping) |
+| Navigation blueprint | `techDocNavigationBlueprint` | blueprint | No | `techDocNavigation` | Blueprint holding navigation maps |
+| Navigation map identifier | `navigationIdentifier` | string | No | (none) | Identifier of the navigation entity to show on a dashboard. On entity pages the map related to the host entity is used instead |
+
+## Navigation maps
+
+A navigation map sets the order, grouping and titles of the sidebar. Without one, the sidebar shows the file tree built from each doc's folder path.
+
+A map is a `navigation` object property on a `techDocNavigation` entity (blueprint draft in [`blueprints/techDocNavigation.json`](./blueprints/techDocNavigation.json)):
+
+```json
+{
+  "title": "Engineering Handbook",
+  "items": [
+    { "title": "Platform", "items": [
+      { "title": "Security and compliance", "doc": "<techDoc identifier>" }
+    ] },
+    { "title": "Port documentation", "url": "https://docs.port.io" }
+  ]
+}
+```
+
+- `items` makes a section. A section with `doc` uses that doc as its landing page, shown first.
+- `doc` points at a techDoc by entity identifier, so docs can be grouped across folders, repositories and services.
+- `url` is an external link. It must be an absolute `http(s)` URL.
+- Sections with nothing to show are hidden. Docs that the map names but Port does not have are shown greyed out.
+- With a map, the sidebar and search show only what the map names. Docs the map does not reference are not listed, and the full catalog is not scanned.
+- Each widget uses one map. Keep several maps as separate `techDocNavigation` entities and point each widget at the one it should show.
+- Bad nodes are skipped and counted in a warning at the top of the sidebar, so one mistake does not hide the rest of the map.
+
+A complete example for the sample catalog is in [`samples/navigation-example.json`](./samples/navigation-example.json). A matching `mkdocs.yml` is in [`samples/mkdocs.yml`](./samples/mkdocs.yml); reading that file automatically is not implemented yet.
 
 ## Local Development
 

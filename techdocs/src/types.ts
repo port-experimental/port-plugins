@@ -34,6 +34,10 @@ export type RelatedToDirection = "upstream" | "downstream";
 export type PluginConfig = {
   techDocBlueprint: string;
   techdocsSourceBlueprint: string;
+  /** Blueprint holding navigation maps (`techDocNavigation` by default). */
+  navigationBlueprint: string;
+  /** Navigation entity to use on dashboards; empty means none. */
+  navigationIdentifier: string;
   /**
    * Direction for Port `relatedTo` when resolving tech docs for the current entity page
    * (`POST /v1/entities/search`).
@@ -73,4 +77,16 @@ export type SidebarNode = {
 export type RepoGroup = {
   repoName: string;
   nodes: SidebarNode[];
+};
+
+export type NavNode =
+  | { kind: "section"; title: string; docId?: string; items: NavNode[] }
+  | { kind: "doc"; title?: string; docId: string }
+  | { kind: "link"; title: string; url: string };
+
+export type NavigationMap = {
+  title: string;
+  items: NavNode[];
+  /** Problems found while reading the map; nodes that could not be used are skipped. */
+  warnings: string[];
 };

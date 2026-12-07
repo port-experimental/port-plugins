@@ -1,0 +1,58 @@
+{
+  "title": "TechCorp Engineering Handbook",
+  "items": [
+    {
+      "title": "Platform",
+      "items": [
+        { "title": "Engineering onboarding", "doc": "onboarding-training-docs-platform-engineering-onboarding-md" },
+        { "title": "Security and compliance", "doc": "onboarding-training-docs-platform-security-and-compliance-md" }
+      ]
+    },
+    {
+      "title": "Services",
+      "items": [
+        {
+          "title": "Payment service",
+          "items": [
+            { "title": "Overview", "doc": "onboarding-training-docs-payment-service-overview-md" },
+            { "title": "Architecture", "doc": "onboarding-training-docs-payment-service-architecture-md" },
+            { "title": "API reference", "doc": "onboarding-training-docs-payment-service-api-reference-md" }
+          ]
+        },
+        {
+          "title": "User authentication",
+          "items": [
+            { "title": "Overview", "doc": "onboarding-training-docs-user-auth-overview-md" },
+            { "title": "Architecture", "doc": "onboarding-training-docs-user-auth-architecture-md" },
+            { "title": "Token lifecycle", "doc": "onboarding-training-docs-user-auth-token-lifecycle-md" }
+          ]
+        },
+        {
+          "title": "Inventory service",
+          "items": [
+            { "title": "Overview", "doc": "onboarding-training-docs-inventory-service-overview-md" },
+            { "title": "Architecture", "doc": "onboarding-training-docs-inventory-service-architecture-md" },
+            { "title": "Data model", "doc": "onboarding-training-docs-inventory-service-data-model-md" }
+          ]
+        },
+        {
+          "title": "Ecommerce API",
+          "items": [
+            { "title": "Overview", "doc": "onboarding-training-docs-ecommerce-api-overview-md" },
+            { "title": "API reference", "doc": "onboarding-training-docs-ecommerce-api-api-reference-md" },
+            { "title": "Deployment", "doc": "onboarding-training-docs-ecommerce-api-deployment-md" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Runbooks",
+      "items": [
+        { "title": "Payments incident response", "doc": "onboarding-training-docs-payment-service-runbooks-incident-response-md" },
+        { "title": "Ledger reconciliation", "doc": "onboarding-training-docs-payment-service-runbooks-ledger-reconciliation-md" },
+        { "title": "Rotating signing keys", "doc": "onboarding-training-docs-user-auth-runbooks-rotate-signing-keys-md" }
+      ]
+    },
+    { "title": "Port documentation", "url": "https://docs.port.io" }
+  ]
+}

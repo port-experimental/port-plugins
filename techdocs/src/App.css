@@ -478,6 +478,36 @@ body {
   font-size: 12px;
 }
 
+.sidebar-warnings {
+  margin: 0 12px 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px dashed var(--muted);
+  cursor: help;
+}
+
+.tree-missing {
+  opacity: 0.55;
+  font-style: italic;
+  cursor: not-allowed;
+}
+
+.tree-link {
+  text-decoration: none;
+}
+
+.tree-link:hover .tree-label {
+  text-decoration: underline;
+}
+
+.tree-external {
+  margin-left: 6px;
+  opacity: 0.6;
+  font-size: 12px;
+}
+
 .sidebar-loading-more {
   flex-shrink: 0;
   padding: 10px 16px 16px;

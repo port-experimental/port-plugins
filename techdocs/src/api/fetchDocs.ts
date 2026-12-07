@@ -6,6 +6,7 @@ import {
   normalizeRepoPath,
 } from "../utils/internalDocLinks";
 import { MOCK_DOCS } from "../utils/mocks";
+import { chunk } from "../utils/navigation";
 import { portFetch } from "./portFetch";
 import {
   buildSourceRule,
@@ -236,4 +237,56 @@ export async function fetchTechDocByFilePath(
   }
 
   return null;
+}
+
+/** Identifiers per search request; keeps each request and its `limit` small. */
+const IDENTIFIER_BATCH_SIZE = 50;
+
+/**
+ * Loads specific docs by identifier, in batches, for docs a navigation map names
+ * that the paged scan has not reached yet.
+ */
+export async function fetchTechDocsByIdentifiers(
+  baseUrl: string,
+  token: string,
+  techDocBlueprint: string,
+  techdocsSourceBlueprint: string,
+  identifiers: string[],
+  sources: string[] = []
+): Promise<TechDocEntity[]> {
+  if (identifiers.length === 0) return [];
+
+  if (DEV_MOCK) {
+    return MOCK_DOCS.filter(
+      (d) =>
+        identifiers.includes(d.identifier) &&
+        matchesSourceFilter(d.properties, sources)
+    );
+  }
+
+  const path = `/v1/blueprints/${encodeURIComponent(techDocBlueprint)}/entities/search`;
+  const sourceRule = buildSourceRule(sources);
+  const batches = chunk(identifiers, IDENTIFIER_BATCH_SIZE);
+
+  const results = await Promise.all(
+    batches.map(async (batch) => {
+      const rules = [
+        { property: "$identifier", operator: "in", value: batch },
+        ...(sourceRule ? [sourceRule] : []),
+      ];
+      const response = await portFetch(baseUrl, token, path, {
+        method: "POST",
+        body: JSON.stringify({
+          query: { combinator: "and", rules },
+          limit: IDENTIFIER_BATCH_SIZE,
+        }),
+      });
+      const data = await response.json();
+      return ((data.entities ?? []) as Record<string, unknown>[]).map((e) =>
+        mapSearchEntity(e, techdocsSourceBlueprint)
+      );
+    })
+  );
+
+  return results.flat();
 }

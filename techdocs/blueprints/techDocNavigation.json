@@ -1,0 +1,26 @@
+{
+  "identifier": "techDocNavigation",
+  "title": "TechDoc Navigation",
+  "icon": "Book",
+  "schema": {
+    "properties": {
+      "navigation": {
+        "title": "Navigation",
+        "type": "object",
+        "description": "Navigation tree: { title, items: [ { title, items } | { title?, doc } | { title, url } ] }. Docs are referenced by techDoc entity identifier."
+      }
+    },
+    "required": []
+  },
+  "mirrorProperties": {},
+  "calculationProperties": {},
+  "aggregationProperties": {},
+  "relations": {
+    "service": {
+      "title": "Service",
+      "target": "service",
+      "required": false,
+      "many": false
+    }
+  }
+}

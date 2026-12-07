@@ -1,0 +1,47 @@
+site_name: TechCorp Engineering Handbook
+site_description: Platform, service and runbook documentation
+repo_url: https://github.com/craigpalmer-port/onboarding-training
+edit_uri: edit/main/docs/
+
+# Paths in `nav` are relative to this folder (default is also "docs").
+docs_dir: docs
+
+theme:
+  name: material
+
+plugins:
+  - search
+  - techdocs-core
+
+markdown_extensions:
+  - toc:
+      permalink: true
+      baselevel: 1
+      separator: "-"
+
+nav:
+  - Platform:
+      - Engineering onboarding: platform/engineering-onboarding.md
+      - Security and compliance: platform/security-and-compliance.md
+  - Services:
+      - Payment service:
+          - Overview: payment-service/overview.md
+          - Architecture: payment-service/architecture.md
+          - API reference: payment-service/api-reference.md
+      - User authentication:
+          - Overview: user-auth/overview.md
+          - Architecture: user-auth/architecture.md
+          - Token lifecycle: user-auth/token-lifecycle.md
+      - Inventory service:
+          - Overview: inventory-service/overview.md
+          - Architecture: inventory-service/architecture.md
+          - Data model: inventory-service/data-model.md
+      - Ecommerce API:
+          - Overview: ecommerce-api/overview.md
+          - API reference: ecommerce-api/api-reference.md
+          - Deployment: ecommerce-api/deployment.md
+  - Runbooks:
+      - Payments incident response: payment-service/runbooks/incident-response.md
+      - Ledger reconciliation: payment-service/runbooks/ledger-reconciliation.md
+      - Rotating signing keys: user-auth/runbooks/rotate-signing-keys.md
+  - Port documentation: https://docs.port.io
