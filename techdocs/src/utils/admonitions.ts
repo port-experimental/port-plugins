@@ -53,9 +53,16 @@ const TYPE_MAP: Record<string, AlertType> = {
   bug: "CAUTION",
 };
 
-/** `!!! type "Optional title"`, `??? type`, `???+ type` */
-const HEADER = /^([ \t]*)(?:!!!|\?\?\?\+?)[ \t]+([\w-]+)(.*)$/;
+/**
+ * `!!! type [more classes] ["Optional title"]`, also `???` / `???+`. Same
+ * grammar as Python-Markdown, so a sentence like `!!! Warning: API changed`
+ * isn't mistaken for a header (and its text dropped).
+ */
+const HEADER =
+  /^([ \t]*)(?:!!!|\?\?\?\+?) ?([\w-]+)(?: +[\w-]+)*(?: +"(.*?)")? *$/;
 const FENCE = /^[ \t]*(`{3,}|~{3,})/;
+/** A closing fence has nothing but whitespace after the fence characters */
+const CLOSING_FENCE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
 const BODY_INDENT = "    ";
 
 /** Quick check so docs without admonitions skip the rewrite entirely. */
@@ -63,7 +70,8 @@ const HAS_ADMONITION = /^[ \t]*(?:!!!|\?\?\?)/m;
 
 export function convertAdmonitions(markdown: string): string {
   if (!HAS_ADMONITION.test(markdown)) return markdown;
-  return convertLines(markdown.split("\n")).join("\n");
+  // Windows line endings would stop headers from matching
+  return convertLines(markdown.replace(/\r\n?/g, "\n").split("\n")).join("\n");
 }
 
 function convertLines(lines: string[]): string[] {
@@ -73,21 +81,21 @@ function convertLines(lines: string[]): string[] {
 
   while (i < lines.length) {
     const line = lines[i];
-    const fenceMatch = FENCE.exec(line);
-
     if (fence) {
       out.push(line);
       // A fence closes with the same character, at least as long
+      const closing = CLOSING_FENCE.exec(line);
       if (
-        fenceMatch &&
-        fenceMatch[1][0] === fence[0] &&
-        fenceMatch[1].length >= fence.length
+        closing &&
+        closing[1][0] === fence[0] &&
+        closing[1].length >= fence.length
       ) {
         fence = null;
       }
       i++;
       continue;
     }
+    const fenceMatch = FENCE.exec(line);
     if (fenceMatch) {
       fence = fenceMatch[1];
       out.push(line);
@@ -102,9 +110,9 @@ function convertLines(lines: string[]): string[] {
       continue;
     }
 
-    const [, indent, rawType, rest] = header;
+    const [, indent, rawType, rawTitle] = header;
     const type = TYPE_MAP[rawType.toLowerCase()] ?? "NOTE";
-    const title = /"(.*)"/.exec(rest)?.[1].trim();
+    const title = rawTitle?.trim();
     const bodyIndent = indent.replace(/\t/g, BODY_INDENT) + BODY_INDENT;
 
     // Body: lines indented one level deeper than the header, with blank lines
@@ -135,7 +143,10 @@ function convertLines(lines: string[]): string[] {
     block.push(...inner);
 
     for (const b of block) out.push(`${indent}> ${b}`.trimEnd());
-    for (let k = 0; k < trailingBlank; k++) out.push("");
+    // Keep the alert separate from what follows: without a blank line,
+    // Markdown pulls the next line (text or another alert) into the quote
+    const blanks = trailingBlank || (i < lines.length ? 1 : 0);
+    for (let k = 0; k < blanks; k++) out.push("");
   }
 
   return out;

@@ -90,4 +90,48 @@ describe("convertAdmonitions", () => {
       assert.equal(convertAdmonitions(src), src);
     }
   });
+
+  it("doesn't treat a sentence starting with !!! as a header", () => {
+    for (const src of [
+      "!!! Warning: the API changed in v2",
+      '!!! note "unclosed title',
+      "!!! note, then more",
+    ]) {
+      assert.equal(convertAdmonitions(src), src);
+    }
+  });
+
+  it("accepts extra classes and no space after the marker, like MkDocs", () => {
+    assert.equal(
+      convertAdmonitions(md('!!! note inline end "Side"', "    x")),
+      md("> [!NOTE]", "> **Side**", ">", "> x")
+    );
+    assert.equal(
+      convertAdmonitions(md("!!!warning", "    x")),
+      md("> [!WARNING]", "> x")
+    );
+  });
+
+  it("handles Windows line endings", () => {
+    assert.equal(
+      convertAdmonitions("!!! warning\r\n    Don't deploy.\r\n"),
+      md("> [!WARNING]", "> Don't deploy.", "")
+    );
+  });
+
+  it("separates the alert from a following line or admonition", () => {
+    assert.equal(
+      convertAdmonitions(md("!!! note", "    Inside.", "Outside.")),
+      md("> [!NOTE]", "> Inside.", "", "Outside.")
+    );
+    assert.equal(
+      convertAdmonitions(md("!!! note", "    a", "!!! warning", "    b")),
+      md("> [!NOTE]", "> a", "", "> [!WARNING]", "> b")
+    );
+  });
+
+  it("only closes a code fence on a bare fence line", () => {
+    const src = md("```md", "```js", "!!! warning", "    keep", "```");
+    assert.equal(convertAdmonitions(src), src);
+  });
 });
