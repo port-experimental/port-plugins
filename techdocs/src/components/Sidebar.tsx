@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type UIEvent } from "react";
 import type { TechDocEntity } from "../types";
 
 interface SidebarProps {
@@ -16,6 +16,11 @@ interface SidebarProps {
   onSourceChange?: (source: string) => void;
   /** True while docs for a newly selected source are loading. */
   isSwitchingSource?: boolean;
+  /**
+   * Start with folders collapsed (dashboards, which list many repos and
+   * folders). Entity pages pass false and start fully expanded.
+   */
+  collapseFolders?: boolean;
 }
 
 /** Case-insensitive match on title, file path and markdown content. */
@@ -72,26 +77,55 @@ function buildTree(docs: TechDocEntity[]): Map<string, TreeNode> {
   return repos;
 }
 
+/** True when `docId` is anywhere below `node`. */
+function containsDoc(node: TreeNode, docId: string): boolean {
+  for (const child of node.children.values()) {
+    if (child.docId === docId || containsDoc(child, docId)) return true;
+  }
+  return false;
+}
+
 function TreeItem({
   node,
   depth,
   activeDocId,
   onSelect,
+  defaultExpanded,
+  forceExpanded,
 }: {
   node: TreeNode;
   depth: number;
   activeDocId: string | null;
   onSelect: (docId: string) => void;
+  /** Initial open state for folders. */
+  defaultExpanded: boolean;
+  /** Show folders open regardless of their state (while searching). */
+  forceExpanded: boolean;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const hasChildren = node.children.size > 0;
   const isDoc = !!node.docId;
   const isActive = isDoc && node.docId === activeDocId;
 
+  // Open the folder holding the selected doc (e.g. after following a link),
+  // so the selection is visible. Runs when the selection changes, so a
+  // folder the reader collapses afterwards stays collapsed.
+  const holdsActive = useMemo(
+    () => !isDoc && activeDocId != null && containsDoc(node, activeDocId),
+    [isDoc, node, activeDocId]
+  );
+  useEffect(() => {
+    if (holdsActive) setExpanded(true);
+  }, [holdsActive, activeDocId]);
+
+  const open = forceExpanded || expanded;
+
   const handleClick = () => {
     if (isDoc) {
       onSelect(node.docId!);
-    } else if (hasChildren) {
+    } else if (hasChildren && !forceExpanded) {
+      // While a search forces folders open, ignore toggles: they'd change
+      // the stored state without any visible effect until the search clears
       setExpanded(!expanded);
     }
   };
@@ -103,15 +137,16 @@ function TreeItem({
         style={{ paddingLeft: `${12 + depth * 16}px` }}
         onClick={handleClick}
         title={node.label}
+        aria-expanded={!isDoc && hasChildren ? open : undefined}
       >
         {!isDoc && hasChildren && (
-          <span className={`tree-chevron ${expanded ? "expanded" : ""}`}>
+          <span className={`tree-chevron ${open ? "expanded" : ""}`}>
             &#9654;
           </span>
         )}
         <span className="tree-label">{node.label}</span>
       </button>
-      {hasChildren && expanded && (
+      {hasChildren && open && (
         <ul className="tree-list">
           {Array.from(node.children.values()).map((child) => (
             <TreeItem
@@ -120,6 +155,8 @@ function TreeItem({
               depth={depth + 1}
               activeDocId={activeDocId}
               onSelect={onSelect}
+              defaultExpanded={defaultExpanded}
+              forceExpanded={forceExpanded}
             />
           ))}
         </ul>
@@ -141,6 +178,7 @@ export function Sidebar({
   selectedSource = "",
   onSourceChange,
   isSwitchingSource = false,
+  collapseFolders = false,
 }: SidebarProps) {
   const [search, setSearch] = useState("");
   const visibleDocs = useMemo(
@@ -210,7 +248,12 @@ export function Sidebar({
             : "No loaded documents match your search."}
         </p>
       ) : (
-        <ul className="tree-list tree-root">
+        // Remount when the mode changes (Port can report the entity page
+        // after the first render) so folders take the new default state
+        <ul
+          className="tree-list tree-root"
+          key={collapseFolders ? "collapsed" : "expanded"}
+        >
           {Array.from(tree.values()).map((repoNode) => (
             <li key={repoNode.label} className="tree-repo">
               <div className="tree-repo-label">{repoNode.label}</div>
@@ -222,6 +265,8 @@ export function Sidebar({
                     depth={0}
                     activeDocId={activeDocId}
                     onSelect={onSelect}
+                    defaultExpanded={!collapseFolders}
+                    forceExpanded={search.trim() !== ""}
                   />
                 ))}
               </ul>
