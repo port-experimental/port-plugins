@@ -3,7 +3,7 @@
 A [Port](https://app.port.io) plugin that provides a documentation browser for your repositories. It fetches `techDoc` entities from your Port catalog and renders their markdown content in a two-pane layout with sidebar navigation grouped by repository and folder. 
 Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface-technical-docs/) for more context. 
 
-![Version](https://img.shields.io/badge/version-0.4.3-blue)
+![Version](https://img.shields.io/badge/version-0.4.4-blue)
 ![Widget Type](https://img.shields.io/badge/type-dashboard%20widget-blue)
 ![React](https://img.shields.io/badge/react-19-blue)
 ![TypeScript](https://img.shields.io/badge/typescript-5.7-blue)
@@ -16,6 +16,7 @@ Look at the following [guide](https://docs.port.io/guides/all/manage-and-surface
 
 - Sidebar navigation grouped by repository and folder path; on dashboards folders start collapsed, on entity pages they start expanded
 - Markdown rendering aligned with Port’s `MarkdownPreview` (`@uiw/react-md-editor`, GFM, raw HTML, Mermaid, task lists)
+- **Callouts** — GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) render as callout boxes. **MkDocs admonitions** (`!!! warning "Title"`, collapsible `???` / `???+`), common in docs moved from MkDocs or Backstage TechDocs, are shown the same way: each MkDocs type maps to the closest GitHub type (e.g. `danger` → Caution, `success` → Tip), a custom title appears as a bold first line, and collapsible blocks are always open. Code blocks are left as they are
 - **Internal markdown links** — relative links between ingested `.md` files (e.g. `[guide](docs/guide.md)`, `[root](../README.md)`) open in the sidebar viewer instead of leaving the widget
 - **Confluence page links** — full Confluence page URLs open the matching doc in the viewer when it's loaded in the sidebar (see [Confluence links](#internal-and-external-markdown-links)); otherwise they open Confluence
 - **External links** — `https://`, `mailto:`, and similar URLs open via Port’s link bridge (`@port-labs/plugins-sdk` ≥ 0.1.1)
@@ -218,7 +219,7 @@ To test **entity-page filtering** locally, in [`src/hooks/usePostMessageData.ts`
 npm test
 ```
 
-Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts) (relative GitHub links and Confluence page matching) and the **Copy link** URL in [`docLink.ts`](src/utils/docLink.ts).
+Runs [`test/`](test/) with Node's built-in test runner (Node 22.6+; no extra dependencies). The tests cover link resolution in [`internalDocLinks.ts`](src/utils/internalDocLinks.ts) (relative GitHub links and Confluence page matching) the **Copy link** URL in [`docLink.ts`](src/utils/docLink.ts), and MkDocs admonition conversion in [`admonitions.ts`](src/utils/admonitions.ts).
 
 To test inside Port: edit a custom widget → toggle **"Local development"** → the iframe loads `http://localhost:9000`.
 
@@ -256,13 +257,15 @@ techdocs/
 │   └── utils/
 │       ├── internalDocLinks.ts      # Relative path resolution, Confluence site + page ID matching, doc lookup
 │       ├── docLink.ts               # Port app origin + techDoc entity page URL for Copy link
+│       ├── admonitions.ts           # MkDocs admonitions (`!!! warning`) → GitHub alerts before rendering
 │       ├── clipboard.ts             # Clipboard copy with an iframe-safe fallback
 │       ├── mocks.ts                 # Dev mock entities (incl. link examples)
 │       ├── sourceFilter.ts          # `source` search rule + helpers for the sidebar dropdown
 │       └── …                        # column widths, relation id helpers, etc.
 ├── test/
 │   ├── internalDocLinks.test.ts  # Link resolution unit tests (`npm test`)
-│   └── docLink.test.ts           # Copy link URL unit tests
+│   ├── docLink.test.ts           # Copy link URL unit tests
+│   └── admonitions.test.ts       # MkDocs admonition conversion unit tests
 ├── package.json
 ├── upload-params.json            # Widget parameter definitions
 ├── webpack.config.js             # Builds single self-contained HTML
