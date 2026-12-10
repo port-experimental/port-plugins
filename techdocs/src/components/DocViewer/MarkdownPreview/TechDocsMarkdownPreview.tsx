@@ -8,6 +8,7 @@ import MarkdownCodeBlock from "./MarkdownCodeBlock";
 import MarkdownFencedCodeWrapper from "./MarkdownFencedCodeWrapper";
 import "./markdownPreview.css";
 import rehypeSmoothScrollHashLinks from "./rehypeSmoothScrollHashLinks";
+import { convertAdmonitions } from "../../../utils/admonitions";
 
 const allowedElements = [
   "a",
@@ -52,6 +53,8 @@ const allowedElements = [
   "img",
   "video",
   "svg",
+  // Icons in GitHub alerts (`> [!WARNING]`) are an <svg> with a <path>
+  "path",
   "caption",
   "col",
   "colgroup",
@@ -100,6 +103,8 @@ export function TechDocsMarkdownPreview({
   onNavigate,
 }: TechDocsMarkdownPreviewProps) {
   const dataColorMode = useMarkdownColorMode();
+  // MkDocs admonitions (`!!! warning`) render as GitHub alert boxes
+  const source = useMemo(() => convertAdmonitions(value), [value]);
 
   const linkProps = useMemo(
     () => ({
@@ -133,7 +138,7 @@ export function TechDocsMarkdownPreview({
   return (
     <MarkdownPreview
       className="wmde-markdown-var wmde-markdown doc-markdown-preview"
-      source={value}
+      source={source}
       skipHtml={false}
       rehypePlugins={[rehypeSmoothScrollHashLinks]}
       allowedElements={allowedElements}
